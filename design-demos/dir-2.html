@@ -1,0 +1,2887 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>国能安盾 全国储能电站风险监控平台</title>
+  <style>
+    :root {
+      --bg-canvas: #F4F6F9;
+      --bg-surface: #FFFFFF;
+      --bg-subtle: #F8FAFC;
+      --border-line: #DCE2EC;
+      --border-soft: #E8EDF4;
+      --navy-primary: #1B365D;
+      --navy-hover: #132847;
+      --navy-tint: #EBF0F7;
+      --text-primary: #0F172A;
+      --text-secondary: #334155;
+      --text-muted: #526071;
+
+      --risk-critical: #D92D20;
+      --risk-critical-text: #B42318;
+      --risk-critical-bg: #FEF3F2;
+      --risk-critical-border: #FECDCA;
+      --risk-warning: #B45309;
+      --risk-warning-accent: #D97706;
+      --risk-warning-bg: #FFFBEB;
+      --risk-warning-border: #FDE68A;
+      --risk-normal: #047857;
+      --risk-normal-accent: #059669;
+      --risk-normal-bg: #ECFDF5;
+      --risk-normal-border: #A7F3D0;
+
+      --font-sans: 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'SFMono-Regular', 'Cascadia Mono', 'Consolas', 'Liberation Mono', monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* App Shell: 1440x900 one-screen engineering workbench */
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      min-height: 820px;
+      max-height: 100vh;
+      overflow: hidden;
+      background: var(--bg-canvas);
+    }
+
+    /* Top Bar (48px) */
+    .topbar {
+      height: 48px;
+      flex-shrink: 0;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border-line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      gap: 12px;
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .brand-mark {
+      width: 28px;
+      height: 28px;
+      background: var(--navy-primary);
+      border-radius: 3px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand-titles {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .brand-name {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--navy-primary);
+      letter-spacing: 0.02em;
+    }
+
+    .brand-sub {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-muted);
+      padding-left: 8px;
+      border-left: 1px solid var(--border-line);
+    }
+
+    /* 4-Dim Filter Segmented Control */
+    .dim-filters {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-line);
+      border-radius: 3px;
+      padding: 2px;
+    }
+
+    .dim-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 500;
+      padding: 5px 12px;
+      min-height: 30px;
+      border-radius: 2px;
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .dim-btn:hover {
+      color: var(--navy-primary);
+      background: rgba(27, 54, 93, 0.06);
+    }
+
+    .dim-btn.active {
+      background: var(--navy-primary);
+      color: #FFFFFF;
+      font-weight: 600;
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .region-select {
+      height: 32px;
+      padding: 0 10px;
+      border: 1px solid var(--border-line);
+      border-radius: 3px;
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .region-select:focus {
+      outline: 2px solid var(--navy-primary);
+      outline-offset: 1px;
+    }
+
+    .demo-tag {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--navy-primary);
+      background: var(--navy-tint);
+      border: 1px solid #C8D6E8;
+      padding: 3px 8px;
+      border-radius: 2px;
+      white-space: nowrap;
+    }
+
+    .clock-box {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+      padding-left: 10px;
+      border-left: 1px solid var(--border-line);
+      white-space: nowrap;
+    }
+
+    /* Full-width 5-Cell KPI Strip */
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border-line);
+      flex-shrink: 0;
+    }
+
+    .kpi-cell {
+      padding: 10px 16px;
+      border-right: 1px solid var(--border-line);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 4px;
+      position: relative;
+      transition: background-color 0.2s ease;
+    }
+
+    .kpi-cell:last-child {
+      border-right: none;
+    }
+
+    .kpi-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .kpi-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      letter-spacing: 0.02em;
+    }
+
+    .kpi-badge {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 1px 6px;
+      border-radius: 2px;
+      line-height: 1.4;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .kpi-badge.navy {
+      color: var(--navy-primary);
+      background: var(--navy-tint);
+    }
+
+    .kpi-badge.critical {
+      color: var(--risk-critical-text);
+      background: var(--risk-critical-bg);
+      border: 1px solid var(--risk-critical-border);
+    }
+
+    .kpi-badge.warning {
+      color: var(--risk-warning);
+      background: var(--risk-warning-bg);
+      border: 1px solid var(--risk-warning-border);
+    }
+
+    .kpi-badge.normal {
+      color: var(--risk-normal);
+      background: var(--risk-normal-bg);
+      border: 1px solid var(--risk-normal-border);
+    }
+
+    .kpi-main {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+    }
+
+    .kpi-value {
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+    }
+
+    .kpi-value.critical {
+      color: var(--risk-critical);
+    }
+
+    .kpi-unit {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    .kpi-sub {
+      font-size: 12px;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .kpi-sub strong {
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    /* Main 3-Column Symmetric Workbench: 290px | 1fr | 340px */
+    .workbench {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 290px 1fr 340px;
+      gap: 10px;
+      padding: 10px;
+      overflow: hidden;
+    }
+
+    .col-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-line);
+      border-radius: 3px;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .panel-header {
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--border-soft);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+      background: var(--bg-surface);
+    }
+
+    .panel-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--navy-primary);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .panel-meta {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .panel-body {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 10px 12px;
+    }
+
+    .panel-body.no-pad {
+      padding: 0;
+    }
+
+    /* Thin engineering scrollbar */
+    .panel-body::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    .panel-body::-webkit-scrollbar-track {
+      background: var(--bg-subtle);
+    }
+    .panel-body::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 2px;
+    }
+    .panel-body::-webkit-scrollbar-thumb:hover {
+      background: #94A3B8;
+    }
+
+    /* Left Column: 4-Dimension Breakdown */
+    .dim-panel {
+      flex-shrink: 0;
+    }
+
+    .dim-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .dim-row {
+      width: 100%;
+      text-align: left;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-soft);
+      border-radius: 2px;
+      padding: 8px 10px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+      font-family: var(--font-sans);
+    }
+
+    .dim-row:hover {
+      border-color: var(--navy-primary);
+      background: #F1F5FA;
+    }
+
+    .dim-row.active {
+      border-color: var(--navy-primary);
+      background: var(--navy-tint);
+    }
+
+    .dim-row-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 5px;
+    }
+
+    .dim-row-name {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .dim-row-counts {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+    }
+
+    .dim-count-total {
+      font-weight: 700;
+      color: var(--navy-primary);
+      font-size: 14px;
+    }
+
+    .dim-trend {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .dim-trend.up {
+      color: var(--risk-critical);
+    }
+
+    .dim-trend.down {
+      color: var(--risk-normal);
+    }
+
+    .dim-bar-track {
+      height: 5px;
+      background: #E2E8F0;
+      border-radius: 1px;
+      overflow: hidden;
+      display: flex;
+      margin-bottom: 4px;
+    }
+
+    .dim-bar-crit {
+      background: var(--risk-critical);
+      height: 100%;
+    }
+
+    .dim-bar-warn {
+      background: var(--risk-warning-accent);
+      height: 100%;
+    }
+
+    .dim-row-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* Left Column: High-Risk Station Top List */
+    .top-stations-panel {
+      flex: 1;
+    }
+
+    .station-list {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .station-item {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid var(--border-soft);
+      padding: 9px 12px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      transition: background-color 0.15s ease;
+      font-family: var(--font-sans);
+    }
+
+    .station-item:last-child {
+      border-bottom: none;
+    }
+
+    .station-item:hover {
+      background: var(--bg-subtle);
+    }
+
+    .station-item.selected {
+      background: var(--navy-tint);
+      box-shadow: inset 3px 0 0 var(--navy-primary);
+    }
+
+    .station-item-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .station-name-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .risk-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .risk-dot.critical { background: var(--risk-critical); }
+    .risk-dot.warning { background: var(--risk-warning-accent); }
+    .risk-dot.normal { background: var(--risk-normal-accent); }
+
+    .station-name {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .risk-score-pill {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 2px;
+      flex-shrink: 0;
+    }
+
+    .risk-score-pill.critical {
+      background: var(--risk-critical-bg);
+      color: var(--risk-critical-text);
+      border: 1px solid var(--risk-critical-border);
+    }
+
+    .risk-score-pill.warning {
+      background: var(--risk-warning-bg);
+      color: var(--risk-warning);
+      border: 1px solid var(--risk-warning-border);
+    }
+
+    .risk-score-pill.normal {
+      background: var(--risk-normal-bg);
+      color: var(--risk-normal);
+      border: 1px solid var(--risk-normal-border);
+    }
+
+    .station-item-sub {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-muted);
+      gap: 8px;
+    }
+
+    .station-status-txt {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: var(--text-secondary);
+    }
+
+    /* Center Column: Cartographic Map + 24h Timeline */
+    .center-panel {
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-line);
+      border-radius: 3px;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .map-stage {
+      flex: 1;
+      min-height: 0;
+      position: relative;
+      background: #FFFFFF;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .map-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .graticule-line {
+      stroke: #E9EEF5;
+      stroke-width: 1;
+      stroke-dasharray: 3 3;
+    }
+
+    .graticule-label {
+      fill: #526071;
+      font-size: 15px;
+      font-family: var(--font-mono);
+    }
+
+    .province-path {
+      fill: #F7F9FC;
+      stroke: #CBD5E1;
+      stroke-width: 0.9;
+      cursor: pointer;
+      transition: fill 0.2s ease, stroke 0.2s ease;
+    }
+
+    .province-path:hover {
+      fill: #EBF1F8;
+      stroke: var(--navy-primary);
+      stroke-width: 1.3;
+    }
+
+    .province-path.risk-critical {
+      fill: #FEECEB;
+      stroke: #F5A39D;
+    }
+
+    .province-path.risk-warning {
+      fill: #FEF6E4;
+      stroke: #F3C97A;
+    }
+
+    .province-path.risk-normal {
+      fill: #EFF7F4;
+      stroke: #B8DEC9;
+    }
+
+    .province-path.selected-prov {
+      stroke: var(--navy-primary);
+      stroke-width: 2;
+      fill: #E2EAF4;
+    }
+
+    .prov-label {
+      fill: #334155;
+      font-size: 15px;
+      font-weight: 500;
+      pointer-events: none;
+      text-anchor: middle;
+      user-select: none;
+    }
+
+    .station-group {
+      cursor: pointer;
+    }
+
+    .station-bubble {
+      stroke: #FFFFFF;
+      stroke-width: 1.6;
+      transition: r 0.2s ease, fill 0.2s ease;
+    }
+
+    .station-group:hover .station-bubble {
+      stroke: var(--navy-primary);
+      stroke-width: 2.2;
+    }
+
+    .pulse-ring {
+      fill: none;
+      stroke: var(--risk-critical);
+      stroke-width: 1.5;
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: carto-pulse 2.2s cubic-bezier(0.2, 0.7, 0.3, 1) infinite;
+    }
+
+    @keyframes carto-pulse {
+      0% { transform: scale(1); opacity: 0.85; }
+      100% { transform: scale(2.3); opacity: 0; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .pulse-ring {
+        animation: none;
+        opacity: 0.5;
+      }
+    }
+
+    .reticle-ring {
+      fill: none;
+      stroke: var(--navy-primary);
+      stroke-width: 1.5;
+      stroke-dasharray: 4 2;
+    }
+
+    /* Map Overlays */
+    .map-overlay-tl {
+      position: absolute;
+      top: 10px;
+      left: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      pointer-events: none;
+    }
+
+    .map-title-block {
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid var(--border-line);
+      border-radius: 2px;
+      padding: 6px 10px;
+      pointer-events: auto;
+    }
+
+    .map-title-main {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--navy-primary);
+    }
+
+    .map-title-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 1px;
+    }
+
+    .active-filter-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--navy-primary);
+      color: #FFFFFF;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 2px;
+      pointer-events: auto;
+      width: fit-content;
+    }
+
+    .active-filter-chip button {
+      background: rgba(255,255,255,0.2);
+      border: none;
+      color: #FFFFFF;
+      font-size: 12px;
+      padding: 1px 6px;
+      border-radius: 2px;
+      cursor: pointer;
+    }
+
+    .active-filter-chip button:hover {
+      background: rgba(255,255,255,0.35);
+    }
+
+    .map-legend {
+      position: absolute;
+      left: 12px;
+      bottom: 10px;
+      background: rgba(255, 255, 255, 0.95);
+      border: 1px solid var(--border-line);
+      border-radius: 2px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .legend-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+
+    .legend-bubble-sample {
+      display: inline-block;
+      border-radius: 50%;
+      border: 1.5px solid var(--navy-primary);
+      background: rgba(27, 54, 93, 0.12);
+    }
+
+    /* South China Sea Inset */
+    .scs-inset {
+      position: absolute;
+      right: 12px;
+      bottom: 10px;
+      width: 96px;
+      height: 118px;
+      background: rgba(255, 255, 255, 0.96);
+      border: 1px solid #94A3B8;
+      border-radius: 2px;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .scs-label {
+      position: absolute;
+      bottom: 3px;
+      left: 0;
+      right: 0;
+      text-align: center;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--navy-primary);
+      background: rgba(255, 255, 255, 0.85);
+      line-height: 1.3;
+    }
+
+    /* Map Tooltip */
+    .map-tooltip {
+      position: absolute;
+      pointer-events: none;
+      background: #FFFFFF;
+      border: 1px solid var(--navy-primary);
+      border-radius: 2px;
+      padding: 8px 10px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.12);
+      z-index: 30;
+      min-width: 200px;
+      max-width: 270px;
+      display: none;
+    }
+
+    .tt-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--navy-primary);
+      margin-bottom: 3px;
+    }
+
+    .tt-meta {
+      font-size: 12px;
+      color: var(--text-secondary);
+      line-height: 1.45;
+    }
+
+    /* 24h Risk Timeline Strip (bottom of center panel) */
+    .timeline-band {
+      flex-shrink: 0;
+      border-top: 1px solid var(--border-line);
+      background: var(--bg-subtle);
+      padding: 10px 14px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .timeline-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .timeline-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--navy-primary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .timeline-status {
+      font-size: 12px;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .timeline-chart-wrap {
+      height: 44px;
+      width: 100%;
+      position: relative;
+    }
+
+    .timeline-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      overflow: visible;
+    }
+
+    .timeline-nodes {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+    }
+
+    .time-node-btn {
+      appearance: none;
+      border: 1px solid var(--border-line);
+      background: var(--bg-surface);
+      border-radius: 2px;
+      padding: 5px 4px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1px;
+      transition: all 0.15s ease;
+      font-family: var(--font-sans);
+    }
+
+    .time-node-btn:hover {
+      border-color: var(--navy-primary);
+      background: #F1F5FA;
+    }
+
+    .time-node-btn.active {
+      background: var(--navy-primary);
+      border-color: var(--navy-primary);
+      color: #FFFFFF;
+    }
+
+    .tn-hour {
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1.25;
+    }
+
+    .tn-desc {
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+
+    .time-node-btn.active .tn-desc {
+      color: #CBD5E1;
+    }
+
+    /* Right Column: Real-Scene Focused Preview Card */
+    .preview-panel {
+      flex-shrink: 0;
+    }
+
+    .preview-media-box {
+      position: relative;
+      height: 162px;
+      background: #0F172A;
+      overflow: hidden;
+      border-bottom: 1px solid var(--border-soft);
+    }
+
+    .preview-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: opacity 0.2s ease;
+    }
+
+    .preview-mode-switch {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      display: flex;
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 2px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .mode-pill {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: #E2E8F0;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 2px;
+      cursor: pointer;
+    }
+
+    .mode-pill.active {
+      background: #FFFFFF;
+      color: var(--navy-primary);
+    }
+
+    .preview-station-overlay {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      padding: 18px 10px 8px;
+      background: linear-gradient(to top, rgba(15, 23, 42, 0.88) 0%, rgba(15, 23, 42, 0.45) 65%, transparent 100%);
+      color: #FFFFFF;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .preview-st-name {
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1.25;
+    }
+
+    .preview-st-sub {
+      font-size: 12px;
+      color: #E2E8F0;
+    }
+
+    .preview-metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      border-bottom: 1px solid var(--border-soft);
+      background: var(--bg-subtle);
+    }
+
+    .pm-item {
+      padding: 7px 10px;
+      border-right: 1px solid var(--border-soft);
+    }
+
+    .pm-item:last-child {
+      border-right: none;
+    }
+
+    .pm-label {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .pm-val {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .pm-val.critical {
+      color: var(--risk-critical);
+    }
+
+    .preview-foot {
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--bg-surface);
+    }
+
+    .preview-engineer {
+      font-size: 12px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .btn-primary-sm {
+      appearance: none;
+      border: none;
+      background: var(--navy-primary);
+      color: #FFFFFF;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 2px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.15s ease;
+    }
+
+    .btn-primary-sm:hover {
+      background: var(--navy-hover);
+    }
+
+    /* Right Column: Live Alert Queue */
+    .alerts-panel {
+      flex: 1;
+    }
+
+    .alert-card {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border-soft);
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .alert-card:last-child {
+      border-bottom: none;
+    }
+
+    .alert-card:hover {
+      background: var(--bg-subtle);
+    }
+
+    .alert-card.handled {
+      background: #F8FAFC;
+      opacity: 0.85;
+    }
+
+    .alert-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .alert-tags {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .level-tag {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 2px;
+    }
+
+    .level-tag.critical {
+      background: var(--risk-critical);
+      color: #FFFFFF;
+    }
+
+    .level-tag.warning {
+      background: var(--risk-warning-bg);
+      color: var(--risk-warning);
+      border: 1px solid var(--risk-warning-border);
+    }
+
+    .level-tag.resolved {
+      background: var(--risk-normal-bg);
+      color: var(--risk-normal);
+      border: 1px solid var(--risk-normal-border);
+    }
+
+    .dim-tag {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-line);
+      padding: 1px 6px;
+      border-radius: 2px;
+    }
+
+    .sla-timer {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--risk-critical);
+    }
+
+    .sla-timer.warning {
+      color: var(--risk-warning);
+    }
+
+    .sla-timer.done {
+      color: var(--risk-normal);
+    }
+
+    .alert-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-primary);
+      line-height: 1.35;
+    }
+
+    .alert-station {
+      font-size: 14px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .alert-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    .alert-reading {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .btn-outline-xs {
+      appearance: none;
+      border: 1px solid var(--navy-primary);
+      background: #FFFFFF;
+      color: var(--navy-primary);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 2px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .btn-outline-xs:hover {
+      background: var(--navy-primary);
+      color: #FFFFFF;
+    }
+
+    .empty-state {
+      padding: 28px 16px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+
+    /* Slide-over Inspection & Disposal Drawer */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.36);
+      z-index: 90;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+
+    .drawer-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: 500px;
+      max-width: 100vw;
+      background: var(--bg-surface);
+      border-left: 1px solid var(--border-line);
+      box-shadow: -8px 0 32px rgba(15, 23, 42, 0.16);
+      z-index: 100;
+      transform: translateX(100%);
+      transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .drawer.open {
+      transform: translateX(0);
+    }
+
+    .drawer-header {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border-line);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--bg-subtle);
+    }
+
+    .drawer-title-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .drawer-code-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .drawer-code {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .drawer-title {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--navy-primary);
+    }
+
+    .drawer-close {
+      appearance: none;
+      border: 1px solid var(--border-line);
+      background: #FFFFFF;
+      color: var(--text-primary);
+      width: 44px;
+      height: 44px;
+      border-radius: 3px;
+      font-size: 20px;
+      line-height: 1;
+      cursor: pointer;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .drawer-close:hover {
+      background: var(--navy-tint);
+      border-color: var(--navy-primary);
+    }
+
+    .drawer-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .drawer-meta-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-soft);
+      border-radius: 2px;
+      padding: 10px 12px;
+      font-size: 13px;
+    }
+
+    .dm-label {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .dm-val {
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .drawer-visual-box {
+      border: 1px solid var(--border-line);
+      border-radius: 2px;
+      overflow: hidden;
+      background: #0F172A;
+    }
+
+    .drawer-visual-bar {
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border-line);
+      padding: 8px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .drawer-visual-tabs {
+      display: flex;
+      gap: 4px;
+    }
+
+    .dv-tab {
+      appearance: none;
+      border: 1px solid var(--border-line);
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 2px;
+      cursor: pointer;
+    }
+
+    .dv-tab.active {
+      background: var(--navy-primary);
+      border-color: var(--navy-primary);
+      color: #FFFFFF;
+    }
+
+    .drawer-img {
+      width: 100%;
+      height: 210px;
+      object-fit: cover;
+      display: block;
+    }
+
+    .section-heading {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--navy-primary);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .tel-card {
+      border: 1px solid var(--border-line);
+      background: var(--bg-subtle);
+      border-radius: 2px;
+      padding: 8px 10px;
+    }
+
+    .tel-label {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .tel-val {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-top: 2px;
+    }
+
+    .tel-val.critical { color: var(--risk-critical); }
+    .tel-val.warning { color: var(--risk-warning); }
+
+    .wave-box {
+      border: 1px solid var(--border-line);
+      border-radius: 2px;
+      padding: 10px 12px;
+      background: #FFFFFF;
+    }
+
+    .action-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .action-btn {
+      appearance: none;
+      min-height: 44px;
+      padding: 10px 12px;
+      border-radius: 2px;
+      border: 1px solid var(--navy-primary);
+      background: #FFFFFF;
+      color: var(--navy-primary);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .action-btn:hover {
+      background: var(--navy-primary);
+      color: #FFFFFF;
+    }
+
+    .action-btn.primary {
+      background: var(--navy-primary);
+      color: #FFFFFF;
+    }
+
+    .action-btn.primary:hover {
+      background: var(--navy-hover);
+    }
+
+    .action-btn.danger {
+      border-color: var(--risk-critical);
+      color: var(--risk-critical);
+      background: var(--risk-critical-bg);
+    }
+
+    .action-btn.danger:hover {
+      background: var(--risk-critical);
+      color: #FFFFFF;
+    }
+
+    .action-btn.done {
+      border-color: var(--risk-normal-border);
+      background: var(--risk-normal-bg);
+      color: var(--risk-normal);
+    }
+
+    .disposal-log {
+      border: 1px solid var(--border-soft);
+      background: var(--bg-subtle);
+      border-radius: 2px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 13px;
+    }
+
+    .log-entry {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      color: var(--text-secondary);
+      border-bottom: 1px dashed var(--border-line);
+      padding-bottom: 5px;
+    }
+
+    .log-entry:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    /* Toast feedback */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--navy-primary);
+      color: #FFFFFF;
+      padding: 10px 18px;
+      border-radius: 3px;
+      font-size: 14px;
+      font-weight: 600;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.22);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 200;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Responsive Breakpoints (Tablet & Mobile 390px) */
+    @media (max-width: 1180px) {
+      .app-shell {
+        height: auto;
+        max-height: none;
+        overflow: visible;
+      }
+
+      .topbar {
+        height: auto;
+        flex-wrap: wrap;
+        padding: 10px 12px;
+      }
+
+      .dim-filters {
+        order: 3;
+        width: 100%;
+        flex-wrap: wrap;
+      }
+
+      .kpi-strip {
+        grid-template-columns: repeat(3, 1fr);
+      }
+
+      .kpi-cell {
+        border-bottom: 1px solid var(--border-line);
+      }
+
+      .workbench {
+        grid-template-columns: 1fr;
+        overflow: visible;
+      }
+
+      .col-stack {
+        overflow: visible;
+      }
+
+      .center-panel {
+        order: -1;
+      }
+
+      .map-stage {
+        height: 420px;
+      }
+
+      .panel-body {
+        max-height: 360px;
+      }
+    }
+
+    @media (max-width: 640px) {
+      body {
+        font-size: 16px;
+      }
+
+      .brand-sub {
+        display: none;
+      }
+
+      .topbar-right {
+        width: 100%;
+        justify-content: space-between;
+      }
+
+      .dim-btn {
+        min-height: 44px;
+        padding: 8px 12px;
+        font-size: 14px;
+      }
+
+      .region-select {
+        min-height: 44px;
+        font-size: 14px;
+      }
+
+      .kpi-strip {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .kpi-cell:last-child {
+        grid-column: span 2;
+      }
+
+      .kpi-value {
+        font-size: 22px;
+      }
+
+      .map-stage {
+        height: 340px;
+      }
+
+      .map-legend {
+        display: none;
+      }
+
+      .scs-inset {
+        width: 72px;
+        height: 90px;
+      }
+
+      .timeline-nodes {
+        grid-template-columns: repeat(4, 1fr);
+      }
+
+      .time-node-btn {
+        min-height: 44px;
+      }
+
+      .btn-primary-sm, .btn-outline-xs {
+        min-height: 40px;
+        padding: 6px 12px;
+        font-size: 13px;
+      }
+
+      .telemetry-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top 48px Navigation & 4D Risk Filter Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+            <path d="M12 2L4 5.5V11.5C4 16.8 7.4 21.4 12 23C16.6 21.4 20 16.8 20 11.5V5.5L12 2Z" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M12 7V13M9 11L12 14L15.5 9.5" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div class="brand-titles">
+          <span class="brand-name">国能安盾</span>
+          <span class="brand-sub">全国储能电站安全风险监控中心</span>
+        </div>
+      </div>
+
+      <nav class="dim-filters" aria-label="四维风险筛选" id="topDimFilters">
+        <button class="dim-btn active" data-dim="all">全部维度</button>
+        <button class="dim-btn" data-dim="thermal">热失控消防</button>
+        <button class="dim-btn" data-dim="cell">电芯健康</button>
+        <button class="dim-btn" data-dim="grid">电网设备</button>
+        <button class="dim-btn" data-dim="sla">闭环SLA</button>
+      </nav>
+
+      <div class="topbar-right">
+        <select class="region-select" id="regionSelect" aria-label="电网大区筛选"></select>
+        <span class="demo-tag">模拟态势数据</span>
+        <span class="clock-box mono" id="liveClock">22:34:12</span>
+      </div>
+    </header>
+
+    <!-- Full-width 5-Cell National KPI Strip -->
+    <section class="kpi-strip" aria-label="全国核心安全指标">
+      <div class="kpi-cell">
+        <div class="kpi-head">
+          <span class="kpi-label">全国综合安全指数</span>
+          <span class="kpi-badge navy" id="kpiTimeBadge">实时态势</span>
+        </div>
+        <div class="kpi-main">
+          <span class="kpi-value tabular" id="kpiSafetyIndex">91.4</span>
+          <span class="kpi-unit">/ 100 分</span>
+        </div>
+        <div class="kpi-sub">
+          <span>全国并网负荷 <strong class="tabular" id="kpiLoadGW">12.7 GW</strong></span>
+        </div>
+      </div>
+
+      <div class="kpi-cell">
+        <div class="kpi-head">
+          <span class="kpi-label">在运场站与装机规模</span>
+          <span class="kpi-badge normal tabular" id="kpiOnlineRate">在线 98.6%</span>
+        </div>
+        <div class="kpi-main">
+          <span class="kpi-value tabular" id="kpiTotalStations">142</span>
+          <span class="kpi-unit">座 / <strong class="tabular" id="kpiTotalGWh">18.62</strong> GWh</span>
+        </div>
+        <div class="kpi-sub">
+          <span>覆盖六大电网区域 14 座核心监测站</span>
+        </div>
+      </div>
+
+      <div class="kpi-cell">
+        <div class="kpi-head">
+          <span class="kpi-label">当前高危与预警场站</span>
+          <span class="kpi-badge critical" id="kpiCritBadge">一级预警</span>
+        </div>
+        <div class="kpi-main">
+          <span class="kpi-value critical tabular" id="kpiCriticalStations">3</span>
+          <span class="kpi-unit">座高危</span>
+        </div>
+        <div class="kpi-sub">
+          <span>预警 <strong class="tabular" id="kpiWarningStations">11</strong> 座</span>
+          <span>正常 <strong class="tabular" id="kpiNormalStations">128</strong> 座</span>
+        </div>
+      </div>
+
+      <div class="kpi-cell">
+        <div class="kpi-head">
+          <span class="kpi-label">未闭环告警与响应时长</span>
+          <span class="kpi-badge warning tabular" id="kpiUnackedBadge">3 条高危待处置</span>
+        </div>
+        <div class="kpi-main">
+          <span class="kpi-value tabular" id="kpiActiveAlerts">23</span>
+          <span class="kpi-unit">条未闭环</span>
+        </div>
+        <div class="kpi-sub">
+          <span>平均响应 <strong class="tabular" id="kpiAvgResponse">4.2 min</strong></span>
+        </div>
+      </div>
+
+      <div class="kpi-cell">
+        <div class="kpi-head">
+          <span class="kpi-label">运维值班与 SLA 达标率</span>
+          <span class="kpi-badge normal">值守正常</span>
+        </div>
+        <div class="kpi-main">
+          <span class="kpi-value tabular" id="kpiSlaCompliance">96.8%</span>
+          <span class="kpi-unit">闭环达标</span>
+        </div>
+        <div class="kpi-sub">
+          <span>全国在岗工程师 <strong class="tabular" id="kpiEngineers">84</strong> 人</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main 3-Column Symmetric Workbench -->
+    <main class="workbench">
+      <!-- Left Column (290px): 4D Risk Breakdown + High-Risk Station Top List -->
+      <div class="col-stack">
+        <section class="panel dim-panel">
+          <div class="panel-header">
+            <h2 class="panel-title">四维风险构成</h2>
+            <span class="panel-meta">点击筛选维度</span>
+          </div>
+          <div class="panel-body">
+            <div class="dim-list" id="dimBreakdownList"></div>
+          </div>
+        </section>
+
+        <section class="panel top-stations-panel">
+          <div class="panel-header">
+            <h2 class="panel-title">高危场站风险排行</h2>
+            <span class="panel-meta tabular" id="stationListCount">14 座核心站</span>
+          </div>
+          <div class="panel-body no-pad">
+            <div class="station-list" id="stationTopList"></div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Center Column (1fr): Cartographic Risk Map + 24h Risk Timeline -->
+      <section class="center-panel">
+        <div class="panel-header">
+          <h2 class="panel-title">全国储能省域风险热力测绘图</h2>
+          <span class="panel-meta">气泡按装机 MWh 分级，点击省份过滤或点击场站体检</span>
+        </div>
+        <div class="map-stage" id="mapStage">
+          <svg class="map-svg" id="chinaMapSvg" viewBox="48 68 906 668" preserveAspectRatio="xMidYMid meet" role="img" aria-label="全国储能电站省域风险测绘专题图">
+            <g id="mapGraticule"></g>
+            <g id="mapProvinces"></g>
+            <g id="mapLabels"></g>
+            <g id="mapStations"></g>
+          </svg>
+
+          <!-- Top-Left Active Filter Chip -->
+          <div class="map-overlay-tl">
+            <div class="active-filter-chip" id="activeFilterChip" style="display:none;">
+              <span id="activeFilterText"></span>
+              <button type="button" id="clearFilterBtn">重置</button>
+            </div>
+          </div>
+
+          <!-- Bottom-Left Legend -->
+          <div class="map-legend">
+            <div class="legend-row">
+              <span class="legend-item"><span class="risk-dot critical"></span>热失控/一级高危</span>
+              <span class="legend-item"><span class="risk-dot warning"></span>健康/设备预警</span>
+              <span class="legend-item"><span class="risk-dot normal"></span>并网正常运行</span>
+            </div>
+            <div class="legend-row">
+              <span class="legend-item">装机规模：</span>
+              <span class="legend-item"><span class="legend-bubble-sample" style="width:10px;height:10px;"></span>200</span>
+              <span class="legend-item"><span class="legend-bubble-sample" style="width:14px;height:14px;"></span>600</span>
+              <span class="legend-item"><span class="legend-bubble-sample" style="width:18px;height:18px;"></span>1000 MWh</span>
+            </div>
+          </div>
+
+          <!-- Bottom-Right Standard South China Sea Inset -->
+          <div class="scs-inset" aria-label="南海诸岛附图">
+            <svg viewBox="0 0 96 118" width="96" height="118">
+              <rect x="0" y="0" width="96" height="118" fill="#F8FAFC"/>
+              <path d="M12,18 Q24,14 34,20 L28,28 Q18,26 12,18 Z" fill="#E2E8F0" stroke="#94A3B8" stroke-width="0.8"/>
+              <path d="M72,10 L79,14 L75,27 L69,24 Z" fill="#E2E8F0" stroke="#94A3B8" stroke-width="0.8"/>
+              <!-- Nine-dash line -->
+              <g stroke="#64748B" stroke-width="1.4" stroke-linecap="round">
+                <line x1="20" y1="36" x2="18" y2="44"/>
+                <line x1="17" y1="52" x2="17" y2="60"/>
+                <line x1="19" y1="68" x2="23" y2="75"/>
+                <line x1="29" y1="83" x2="36" y2="87"/>
+                <line x1="45" y1="89" x2="53" y2="88"/>
+                <line x1="62" y1="84" x2="68" y2="79"/>
+                <line x1="74" y1="71" x2="78" y2="64"/>
+                <line x1="81" y1="55" x2="83" y2="47"/>
+                <line x1="83" y1="38" x2="82" y2="30"/>
+              </g>
+              <!-- Islands markers -->
+              <circle cx="38" cy="42" r="1.4" fill="#64748B"/>
+              <circle cx="54" cy="54" r="1.4" fill="#64748B"/>
+              <circle cx="46" cy="70" r="1.6" fill="#64748B"/>
+              <circle cx="60" cy="66" r="1.2" fill="#64748B"/>
+            </svg>
+            <div class="scs-label">南海诸岛</div>
+          </div>
+
+          <!-- Hover Tooltip -->
+          <div class="map-tooltip" id="mapTooltip"></div>
+        </div>
+
+        <!-- 24h National Risk Timeline Linked Band -->
+        <div class="timeline-band">
+          <div class="timeline-head">
+            <div class="timeline-title">
+              <span>24 小时全国风险时序联动带</span>
+            </div>
+            <div class="timeline-status tabular" id="timelineStatusText">
+              <span>时段：22:30 实时态势</span>
+              <span>热失控预警 5 起</span>
+              <span>并网负荷 12.7 GW</span>
+            </div>
+          </div>
+          <div class="timeline-chart-wrap">
+            <svg class="timeline-svg" id="timelineChartSvg" viewBox="0 0 700 44" preserveAspectRatio="none"></svg>
+          </div>
+          <div class="timeline-nodes" id="timelineNodes"></div>
+        </div>
+      </section>
+
+      <!-- Right Column (340px): Focused Station Live Visual Preview + Live Alert Queue -->
+      <div class="col-stack">
+        <section class="panel preview-panel">
+          <div class="panel-header">
+            <h2 class="panel-title">场站实景快览</h2>
+            <span class="panel-meta mono" id="previewStationId">QH-GEM-01</span>
+          </div>
+          <div class="preview-media-box">
+            <img class="preview-img" id="previewImg" src="../assets/thermal-ir-bess.jpg" alt="场站实时监测画面">
+            <div class="preview-mode-switch" role="tablist" aria-label="画面视角切换">
+              <button type="button" class="mode-pill active" id="previewBtnThermal">红外热成像</button>
+              <button type="button" class="mode-pill" id="previewBtnAerial">航拍实景</button>
+            </div>
+            <div class="preview-station-overlay">
+              <div>
+                <div class="preview-st-name" id="previewStationName">青海格尔木昆仑共享储能站</div>
+                <div class="preview-st-sub" id="previewStationStatus">热失控一级预警 / 800 MWh</div>
+              </div>
+            </div>
+          </div>
+          <div class="preview-metrics tabular">
+            <div class="pm-item">
+              <div class="pm-label">最高单体温度</div>
+              <div class="pm-val critical" id="pmTemp">58.4℃</div>
+            </div>
+            <div class="pm-item">
+              <div class="pm-label">温升速率</div>
+              <div class="pm-val critical" id="pmRise">+4.6℃/min</div>
+            </div>
+            <div class="pm-item">
+              <div class="pm-label">单体压差</div>
+              <div class="pm-val" id="pmDiff">142 mV</div>
+            </div>
+          </div>
+          <div class="preview-foot">
+            <span class="preview-engineer" id="previewEngineer">值班：马志强（内线 8042）</span>
+            <button type="button" class="btn-primary-sm" id="openFocusedDrawerBtn">打开体检抽屉</button>
+          </div>
+        </section>
+
+        <section class="panel alerts-panel">
+          <div class="panel-header">
+            <h2 class="panel-title">实时告警处置台</h2>
+            <span class="panel-meta tabular" id="alertQueueMeta">8 条队列</span>
+          </div>
+          <div class="panel-body no-pad" id="alertQueueBody"></div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- Slide-over Station Inspection & Emergency Response Drawer -->
+  <div class="drawer-backdrop" id="drawerBackdrop"></div>
+  <aside class="drawer" id="stationDrawer" aria-hidden="true" aria-label="场站精密体检与应急处置抽屉">
+    <div class="drawer-header">
+      <div class="drawer-title-group">
+        <div class="drawer-code-row">
+          <span class="drawer-code mono" id="drawerStationId">QH-GEM-01</span>
+          <span class="level-tag critical" id="drawerLevelTag">高危</span>
+        </div>
+        <h3 class="drawer-title" id="drawerStationName">青海格尔木昆仑共享储能站</h3>
+      </div>
+      <button type="button" class="drawer-close" id="drawerCloseBtn" aria-label="关闭抽屉">×</button>
+    </div>
+
+    <div class="drawer-body">
+      <div class="drawer-meta-grid" id="drawerMetaGrid"></div>
+
+      <div class="drawer-visual-box">
+        <div class="drawer-visual-bar">
+          <span class="panel-title" style="font-size:13px;">现场视觉实况监测</span>
+          <div class="drawer-visual-tabs">
+            <button type="button" class="dv-tab active" id="drawerTabThermal">红外热成像</button>
+            <button type="button" class="dv-tab" id="drawerTabAerial">场站航拍</button>
+          </div>
+        </div>
+        <img class="drawer-img" id="drawerImg" src="../assets/thermal-ir-bess.jpg" alt="场站监测实景图">
+      </div>
+
+      <div>
+        <div class="section-heading">
+          <span>关键遥测指标</span>
+          <span class="panel-meta" id="drawerBatteryType">磷酸铁锂 液冷</span>
+        </div>
+        <div class="telemetry-grid tabular" id="drawerTelemetryGrid"></div>
+      </div>
+
+      <div class="wave-box">
+        <div class="section-heading" style="margin-bottom:6px;">
+          <span>近期核心遥测曲线</span>
+          <span class="panel-meta" id="drawerWaveCaption">近 8 周期采样</span>
+        </div>
+        <svg id="drawerWaveSvg" viewBox="0 0 420 74" width="100%" height="74"></svg>
+      </div>
+
+      <div>
+        <div class="section-heading">
+          <span>应急闭环处置指令</span>
+          <span class="panel-meta" id="drawerDisposalHint">点击实时下发并更新告警状态</span>
+        </div>
+        <div class="action-grid" id="drawerActionGrid">
+          <button type="button" class="action-btn primary" data-action="ack">确认接警</button>
+          <button type="button" class="action-btn" data-action="dispatch">派发运维工单</button>
+          <button type="button" class="action-btn" data-action="derate">下发降功率指令</button>
+          <button type="button" class="action-btn danger" data-action="fire">联动消防预警</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-heading">
+          <span>处置回执记录</span>
+          <span class="panel-meta tabular" id="drawerLogCount">0 条记录</span>
+        </div>
+        <div class="disposal-log" id="drawerDisposalLog"></div>
+      </div>
+    </div>
+  </aside>
+
+  <div class="toast" id="toastBox" role="status" aria-live="polite"></div>
+
+  <!-- Local Offline Data Scripts -->
+  <script src="../assets/china-map-data.js"></script>
+  <script src="../assets/fleet-data.js"></script>
+  <script>
+    (function () {
+      const DATA = window.BESS_FLEET_DATA;
+      const PROVINCES = window.CHINA_MAP_PROVINCES;
+      const projectChina = window.projectChina;
+
+      const IMG_PATHS = {
+        thermal: '../assets/thermal-ir-bess.jpg',
+        aerial: '../assets/bess-station-aerial.jpg'
+      };
+
+      const LEVEL_LABELS = {
+        critical: '一级高危',
+        warning: '风险预警',
+        normal: '并网正常'
+      };
+
+      const ACTION_META = {
+        ack: { label: '确认接警', statusText: '已接警确认', closesAlert: true },
+        dispatch: { label: '派发运维工单', statusText: '已派发工单', closesAlert: true },
+        derate: { label: '下发降功率指令', statusText: '已降功率保护', closesAlert: true },
+        fire: { label: '联动消防预警', statusText: '消防联动就绪', closesAlert: true }
+      };
+
+      // Mutable UI State
+      const state = {
+        selectedDim: 'all',
+        selectedRegion: 'all',
+        selectedProvince: null,
+        selectedTimeIndex: DATA.hourlyRisk.length - 1, // default 22:30 实时
+        focusedStationId: DATA.stations[0].id,
+        previewImgMode: DATA.stations[0].imageMode || 'thermal',
+        drawerOpen: false,
+        drawerStationId: DATA.stations[0].id,
+        drawerImgMode: DATA.stations[0].imageMode || 'thermal',
+        alerts: DATA.alerts.map(a => ({ ...a, handledAction: null })),
+        stationLogs: {},
+        closedCount: 0,
+        closedCriticalCount: 0
+      };
+
+      // Helper: clean middot in display text where needed
+      function cleanText(str) {
+        return String(str || '').replace(/\s*·\s*/g, ' / ');
+      }
+
+      // Compute effective risk level of a station for the currently selected 24h time node
+      function getEffectiveStationLevel(station) {
+        const slot = DATA.hourlyRisk[state.selectedTimeIndex];
+        const sortedIds = [...DATA.stations]
+          .sort((a, b) => b.riskScore - a.riskScore)
+          .map(s => s.id);
+        const rank = sortedIds.indexOf(station.id);
+
+        // If at latest realtime slot and all alerts for this station were handled, downgrade critical -> warning
+        const stationAlerts = state.alerts.filter(a => a.stationId === station.id);
+        const hasPendingCrit = stationAlerts.some(a => a.level === 'critical' && a.status === 'pending');
+
+        if (state.selectedTimeIndex === DATA.hourlyRisk.length - 1) {
+          if (station.level === 'critical' && stationAlerts.length > 0 && !hasPendingCrit) {
+            return 'warning';
+          }
+          return station.level;
+        }
+
+        // Historical time slots scale top-ranked stations according to hourlyRisk critical/warning counts
+        if (rank < slot.critical) return 'critical';
+        const warnCap = Math.min(DATA.stations.length - 4, slot.critical + Math.ceil(slot.warning * 0.65));
+        if (rank < warnCap) return 'warning';
+        return 'normal';
+      }
+
+      function getFilteredStations() {
+        return DATA.stations.filter(st => {
+          if (state.selectedDim !== 'all' && st.dim !== state.selectedDim) return false;
+          if (state.selectedRegion !== 'all' && st.region !== state.selectedRegion) return false;
+          if (state.selectedProvince && st.province !== state.selectedProvince) return false;
+          return true;
+        });
+      }
+
+      function getFilteredAlerts() {
+        return state.alerts.filter(a => {
+          if (state.selectedDim !== 'all' && a.dim !== state.selectedDim) return false;
+          if (state.selectedRegion !== 'all' && a.region !== state.selectedRegion) return false;
+          if (state.selectedProvince && a.province !== state.selectedProvince) return false;
+          return true;
+        });
+      }
+
+      function formatSeconds(sec) {
+        if (sec <= 0) return '00:00';
+        const m = String(Math.floor(sec / 60)).padStart(2, '0');
+        const s = String(sec % 60).padStart(2, '0');
+        return m + ':' + s;
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById('toastBox');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => el.classList.remove('show'), 2600);
+      }
+
+      // Initialize Region Dropdown
+      function initRegionSelect() {
+        const sel = document.getElementById('regionSelect');
+        sel.innerHTML = DATA.gridRegions.map(r =>
+          `<option value="${r.id}">${r.name} (${r.stations}座)</option>`
+        ).join('');
+        sel.addEventListener('change', () => {
+          state.selectedRegion = sel.value;
+          state.selectedProvince = null;
+          renderAll();
+        });
+      }
+
+      // Render KPI Strip (linked to 24h timeline + live disposal updates)
+      function renderKPIs() {
+        const slot = DATA.hourlyRisk[state.selectedTimeIndex];
+        const isLive = state.selectedTimeIndex === DATA.hourlyRisk.length - 1;
+
+        const safetyBonus = isLive ? state.closedCount * 0.4 : 0;
+        const safetyIndex = Math.min(99.5, slot.riskIdx + safetyBonus).toFixed(1);
+        const critCount = Math.max(0, slot.critical - (isLive ? state.closedCriticalCount : 0));
+        const warnCount = slot.warning + (isLive ? state.closedCriticalCount : 0);
+        const normCount = Math.max(0, DATA.summary.totalStations - critCount - warnCount);
+
+        const activeAlerts = isLive
+          ? Math.max(0, DATA.summary.activeAlerts - state.closedCount)
+          : Math.max(4, slot.critical * 3 + slot.warning);
+        const unackedCrit = isLive
+          ? state.alerts.filter(a => a.level === 'critical' && a.status === 'pending').length
+          : slot.critical;
+
+        const slaRate = Math.min(99.9, DATA.summary.slaCompliance + (isLive ? state.closedCount * 0.2 : 0)).toFixed(1);
+
+        document.getElementById('kpiSafetyIndex').textContent = safetyIndex;
+        document.getElementById('kpiTimeBadge').textContent = isLive ? '实时态势' : slot.hour + ' 历史回溯';
+        document.getElementById('kpiLoadGW').textContent = slot.loadGW.toFixed(1) + ' GW';
+        document.getElementById('kpiTotalStations').textContent = DATA.summary.totalStations;
+        document.getElementById('kpiTotalGWh').textContent = DATA.summary.totalCapacityGWh.toFixed(2);
+        document.getElementById('kpiOnlineRate').textContent = '在线 ' + DATA.summary.onlineRate + '%';
+
+        const critEl = document.getElementById('kpiCriticalStations');
+        critEl.textContent = critCount;
+        critEl.className = 'kpi-value tabular' + (critCount > 0 ? ' critical' : '');
+        const critBadge = document.getElementById('kpiCritBadge');
+        if (critCount > 0) {
+          critBadge.textContent = '一级预警';
+          critBadge.className = 'kpi-badge critical';
+        } else {
+          critBadge.textContent = '无高危站';
+          critBadge.className = 'kpi-badge normal';
+        }
+
+        document.getElementById('kpiWarningStations').textContent = warnCount;
+        document.getElementById('kpiNormalStations').textContent = normCount;
+        document.getElementById('kpiActiveAlerts').textContent = activeAlerts;
+        document.getElementById('kpiUnackedBadge').textContent = unackedCrit > 0 ? unackedCrit + ' 条高危待处置' : '高危已清零';
+        document.getElementById('kpiUnackedBadge').className = 'kpi-badge tabular ' + (unackedCrit > 0 ? 'warning' : 'normal');
+        document.getElementById('kpiAvgResponse').textContent = DATA.summary.avgResponseMin + ' min';
+        document.getElementById('kpiSlaCompliance').textContent = slaRate + '%';
+        document.getElementById('kpiEngineers').textContent = DATA.summary.onDutyEngineers;
+      }
+
+      // Render Left Panel 1: 4D Risk Breakdown
+      function renderDimBreakdown() {
+        const container = document.getElementById('dimBreakdownList');
+        const maxCount = Math.max(...DATA.dimensions.map(d => d.count));
+
+        container.innerHTML = DATA.dimensions.map(d => {
+          const isActive = state.selectedDim === d.id;
+          const critPct = (d.critical / maxCount) * 100;
+          const warnPct = (d.warning / maxCount) * 100;
+          const trendCls = d.trend.startsWith('+') ? 'up' : (d.trend.startsWith('-') ? 'down' : '');
+          return `
+            <button type="button" class="dim-row ${isActive ? 'active' : ''}" data-dim="${d.id}">
+              <div class="dim-row-top">
+                <span class="dim-row-name">${d.name}</span>
+                <span class="dim-row-counts tabular">
+                  <span class="dim-count-total">${d.count}</span>
+                  <span class="dim-trend ${trendCls}">较昨日 ${d.trend}</span>
+                </span>
+              </div>
+              <div class="dim-bar-track">
+                <div class="dim-bar-crit" style="width:${critPct}%"></div>
+                <div class="dim-bar-warn" style="width:${warnPct}%"></div>
+              </div>
+              <div class="dim-row-foot tabular">
+                <span>高危 ${d.critical} 起 / 预警 ${d.warning} 起</span>
+              </div>
+            </button>
+          `;
+        }).join('');
+
+        container.querySelectorAll('.dim-row').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const dim = btn.dataset.dim;
+            state.selectedDim = (state.selectedDim === dim) ? 'all' : dim;
+            syncTopDimButtons();
+            renderAll();
+          });
+        });
+      }
+
+      function syncTopDimButtons() {
+        document.querySelectorAll('#topDimFilters .dim-btn').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.dim === state.selectedDim);
+        });
+      }
+
+      // Render Left Panel 2: High-Risk Station Top List
+      function renderStationTopList() {
+        const container = document.getElementById('stationTopList');
+        const list = getFilteredStations().sort((a, b) => b.riskScore - a.riskScore);
+        document.getElementById('stationListCount').textContent = list.length + ' 座场站';
+
+        if (!list.length) {
+          container.innerHTML = '<div class="empty-state">当前筛选条件下无匹配场站</div>';
+          return;
+        }
+
+        container.innerHTML = list.map(st => {
+          const effLevel = getEffectiveStationLevel(st);
+          const isSelected = st.id === state.focusedStationId;
+          return `
+            <button type="button" class="station-item ${isSelected ? 'selected' : ''}" data-station-id="${st.id}">
+              <div class="station-item-top">
+                <span class="station-name-wrap">
+                  <span class="risk-dot ${effLevel}"></span>
+                  <span class="station-name">${st.name}</span>
+                </span>
+                <span class="risk-score-pill ${effLevel} tabular">${st.riskScore} 分</span>
+              </div>
+              <div class="station-item-sub">
+                <span class="station-status-txt">${st.statusText}</span>
+                <span class="tabular">${st.province} ${st.capacityMWh}MWh</span>
+              </div>
+            </button>
+          `;
+        }).join('');
+
+        container.querySelectorAll('.station-item').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = btn.dataset.stationId;
+            focusStation(id, true);
+          });
+        });
+      }
+
+      // Render Cartographic Map Graticule (once)
+      function initMapBase() {
+        const gratG = document.getElementById('mapGraticule');
+        const lons = [80, 90, 100, 110, 120, 130];
+        const lats = [30, 40, 50];
+        let html = '';
+
+        lons.forEach(lon => {
+          const [x] = projectChina(lon, 36);
+          html += `<line class="graticule-line" x1="${x}" y1="72" x2="${x}" y2="730"/>`;
+          html += `<text class="graticule-label" x="${x + 5}" y="88">${lon}°E</text>`;
+        });
+
+        lats.forEach(lat => {
+          const [, y] = projectChina(104.5, lat);
+          html += `<line class="graticule-line" x1="52" y1="${y}" x2="948" y2="${y}"/>`;
+          html += `<text class="graticule-label" x="56" y="${y - 6}">${lat}°N</text>`;
+        });
+        gratG.innerHTML = html;
+
+        // Render Provinces
+        const provG = document.getElementById('mapProvinces');
+        const labelG = document.getElementById('mapLabels');
+        const keyLabelShorts = new Set(['新疆','青海','西藏','内蒙古','四川','云南','宁夏','陕西','山西','河北','山东','江苏','浙江','广东','福建','黑龙江','辽宁','河南','湖北','湖南','安徽','台湾','海南']);
+        const labelOffsets = {
+          '青海': [24, 24],
+          '宁夏': [22, 16],
+          '云南': [-22, 22],
+          '河北': [-8, 2],
+          '广东': [4, 2],
+          '内蒙古': [0, 14],
+          '新疆': [0, 8],
+          '江苏': [-12, 4]
+        };
+
+        provG.innerHTML = PROVINCES.map(p =>
+          `<path class="province-path" data-prov="${p.short}" data-name="${p.name}" d="${p.d}"/>`
+        ).join('');
+
+        labelG.innerHTML = PROVINCES.filter(p => keyLabelShorts.has(p.short)).map(p => {
+          const [dx, dy] = labelOffsets[p.short] || [0, 0];
+          return `<text class="prov-label" x="${p.cx + dx}" y="${p.cy + dy}">${p.short}</text>`;
+        }).join('');
+
+        // Bind Province Click & Hover
+        provG.querySelectorAll('.province-path').forEach(path => {
+          path.addEventListener('click', () => {
+            const prov = path.dataset.prov;
+            state.selectedProvince = (state.selectedProvince === prov) ? null : prov;
+            renderAll();
+          });
+          path.addEventListener('mousemove', (e) => {
+            const prov = path.dataset.prov;
+            const provStations = DATA.stations.filter(s => s.province === prov);
+            const crit = provStations.filter(s => getEffectiveStationLevel(s) === 'critical').length;
+            const warn = provStations.filter(s => getEffectiveStationLevel(s) === 'warning').length;
+            const totalMWh = provStations.reduce((sum, s) => sum + s.capacityMWh, 0);
+            showMapTooltip(e, path.dataset.name,
+              provStations.length
+                ? `接入核心站 ${provStations.length} 座 / 装机 ${totalMWh} MWh<br>高危 ${crit} 座 / 预警 ${warn} 座（点击过滤）`
+                : '省域监测正常，点击可查看筛选视图'
+            );
+          });
+          path.addEventListener('mouseleave', hideMapTooltip);
+        });
+      }
+
+      // Update Map Province Colors & Station Bubbles
+      function renderMapDynamic() {
+        const provRiskMap = {};
+        const rankOrder = { normal: 1, warning: 2, critical: 3 };
+        const visibleStations = getFilteredStations();
+
+        visibleStations.forEach(st => {
+          const lv = getEffectiveStationLevel(st);
+          if (!provRiskMap[st.province] || rankOrder[lv] > rankOrder[provRiskMap[st.province]]) {
+            provRiskMap[st.province] = lv;
+          }
+        });
+
+        document.querySelectorAll('#mapProvinces .province-path').forEach(path => {
+          const prov = path.dataset.prov;
+          path.classList.remove('risk-critical', 'risk-warning', 'risk-normal', 'selected-prov');
+          if (provRiskMap[prov]) {
+            path.classList.add('risk-' + provRiskMap[prov]);
+          }
+          if (state.selectedProvince === prov) {
+            path.classList.add('selected-prov');
+          }
+        });
+
+        // Update active filter chip
+        const chip = document.getElementById('activeFilterChip');
+        const chipText = document.getElementById('activeFilterText');
+        const parts = [];
+        if (state.selectedProvince) parts.push('省份：' + state.selectedProvince);
+        if (state.selectedRegion !== 'all') {
+          const reg = DATA.gridRegions.find(r => r.id === state.selectedRegion);
+          if (reg) parts.push(reg.name);
+        }
+        if (state.selectedDim !== 'all') {
+          const dim = DATA.dimensions.find(d => d.id === state.selectedDim);
+          if (dim) parts.push(dim.name);
+        }
+        if (parts.length) {
+          chipText.textContent = parts.join(' / ');
+          chip.style.display = 'inline-flex';
+        } else {
+          chip.style.display = 'none';
+        }
+
+        // Render Station Bubbles sized by capacityMWh
+        const stG = document.getElementById('mapStations');
+        const colorByLevel = {
+          critical: '#D92D20',
+          warning: '#D97706',
+          normal: '#059669'
+        };
+
+        stG.innerHTML = visibleStations.map(st => {
+          const [x, y] = projectChina(st.lon, st.lat);
+          const effLevel = getEffectiveStationLevel(st);
+          const r = +(5.2 + (st.capacityMWh / 1000) * 6.8).toFixed(1);
+          const isFocused = st.id === state.focusedStationId;
+          const color = colorByLevel[effLevel];
+
+          return `
+            <g class="station-group" data-station-id="${st.id}" transform="translate(${x},${y})">
+              ${effLevel === 'critical' ? `<circle class="pulse-ring" cx="0" cy="0" r="${r + 2}"/>` : ''}
+              ${isFocused ? `
+                <circle class="reticle-ring" cx="0" cy="0" r="${r + 6}"/>
+                <line x1="${-(r + 10)}" y1="0" x2="${-(r + 4)}" y2="0" stroke="#1B365D" stroke-width="1.3"/>
+                <line x1="${r + 4}" y1="0" x2="${r + 10}" y2="0" stroke="#1B365D" stroke-width="1.3"/>
+                <line x1="0" y1="${-(r + 10)}" x2="0" y2="${-(r + 4)}" stroke="#1B365D" stroke-width="1.3"/>
+                <line x1="0" y1="${r + 4}" x2="0" y2="${r + 10}" stroke="#1B365D" stroke-width="1.3"/>
+              ` : ''}
+              <circle class="station-bubble" cx="0" cy="0" r="${r}" fill="${color}"/>
+            </g>
+          `;
+        }).join('');
+
+        stG.querySelectorAll('.station-group').forEach(g => {
+          const st = DATA.stations.find(s => s.id === g.dataset.stationId);
+          g.addEventListener('click', (e) => {
+            e.stopPropagation();
+            focusStation(st.id, true);
+          });
+          g.addEventListener('mousemove', (e) => {
+            e.stopPropagation();
+            const lv = getEffectiveStationLevel(st);
+            showMapTooltip(e, st.name,
+              `${LEVEL_LABELS[lv]} / 风险分 ${st.riskScore}<br>` +
+              `装机 ${st.capacityMWh} MWh (${st.powerMW} MW)<br>` +
+              `${cleanText(st.metricSummary)}`
+            );
+          });
+          g.addEventListener('mouseleave', hideMapTooltip);
+        });
+      }
+
+      function showMapTooltip(event, title, htmlMeta) {
+        const stage = document.getElementById('mapStage');
+        const tt = document.getElementById('mapTooltip');
+        const rect = stage.getBoundingClientRect();
+        let left = event.clientX - rect.left + 14;
+        let top = event.clientY - rect.top - 10;
+
+        tt.innerHTML = `<div class="tt-title">${title}</div><div class="tt-meta">${htmlMeta}</div>`;
+        tt.style.display = 'block';
+
+        const tw = tt.offsetWidth;
+        const th = tt.offsetHeight;
+        if (left + tw > rect.width - 10) left = event.clientX - rect.left - tw - 14;
+        if (top + th > rect.height - 10) top = rect.height - th - 10;
+        if (top < 8) top = 8;
+
+        tt.style.left = left + 'px';
+        tt.style.top = top + 'px';
+      }
+
+      function hideMapTooltip() {
+        document.getElementById('mapTooltip').style.display = 'none';
+      }
+
+      // Render 24h Risk Timeline Band
+      function renderTimeline() {
+        const items = DATA.hourlyRisk;
+        const activeIdx = state.selectedTimeIndex;
+        const activeSlot = items[activeIdx];
+
+        document.getElementById('timelineStatusText').innerHTML = `
+          <span>时段：<strong>${cleanText(activeSlot.label)}</strong></span>
+          <span>安全指数 <strong>${activeSlot.riskIdx}</strong></span>
+          <span>热失控预警 <strong>${activeSlot.thermal}</strong> 起</span>
+        `;
+
+        // Draw SVG curve
+        const svg = document.getElementById('timelineChartSvg');
+        const W = 700, H = 44, padX = 48, padY = 8;
+        const minV = 87, maxV = 98;
+        const pts = items.map((d, i) => {
+          const x = padX + (i / (items.length - 1)) * (W - padX * 2);
+          const y = H - padY - ((d.riskIdx - minV) / (maxV - minV)) * (H - padY * 2);
+          return { x: +x.toFixed(1), y: +y.toFixed(1), d };
+        });
+
+        const linePath = pts.map((p, i) => (i === 0 ? 'M' : 'L') + p.x + ',' + p.y).join(' ');
+        const areaPath = linePath + ` L${pts[pts.length - 1].x},${H - 2} L${pts[0].x},${H - 2} Z`;
+
+        svg.innerHTML = `
+          <defs>
+            <linearGradient id="tlGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#1B365D" stop-opacity="0.18"/>
+              <stop offset="100%" stop-color="#1B365D" stop-opacity="0.01"/>
+            </linearGradient>
+          </defs>
+          <line x1="${padX}" y1="${H - 2}" x2="${W - padX}" y2="${H - 2}" stroke="#DCE2EC" stroke-width="1"/>
+          <path d="${areaPath}" fill="url(#tlGrad)"/>
+          <path d="${linePath}" fill="none" stroke="#1B365D" stroke-width="2"/>
+          ${pts.map((p, i) => {
+            const isSel = i === activeIdx;
+            const fill = p.d.critical >= 2 ? '#D92D20' : (p.d.critical === 1 ? '#D97706' : '#059669');
+            return `
+              ${isSel ? `<line x1="${p.x}" y1="2" x2="${p.x}" y2="${H - 2}" stroke="#1B365D" stroke-width="1.2" stroke-dasharray="2 2"/>` : ''}
+              <circle cx="${p.x}" cy="${p.y}" r="${isSel ? 5.2 : 3.5}" fill="${fill}" stroke="#FFFFFF" stroke-width="1.5"/>
+            `;
+          }).join('')}
+        `;
+
+        // Render 7 clickable time buttons
+        const nodesEl = document.getElementById('timelineNodes');
+        nodesEl.innerHTML = items.map((d, i) => {
+          const shortDesc = d.label.includes('·') ? d.label.split('·')[1].trim() : d.label;
+          return `
+            <button type="button" class="time-node-btn ${i === activeIdx ? 'active' : ''}" data-idx="${i}">
+              <span class="tn-hour mono">${d.hour}</span>
+              <span class="tn-desc">${shortDesc}</span>
+            </button>
+          `;
+        }).join('');
+
+        nodesEl.querySelectorAll('.time-node-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.selectedTimeIndex = Number(btn.dataset.idx);
+            renderKPIs();
+            renderStationTopList();
+            renderMapDynamic();
+            renderTimeline();
+            renderFocusedPreview();
+          });
+        });
+      }
+
+      // Render Right Panel 1: Focused Station Live Visual Preview
+      function renderFocusedPreview() {
+        const st = DATA.stations.find(s => s.id === state.focusedStationId) || DATA.stations[0];
+        const effLevel = getEffectiveStationLevel(st);
+
+        document.getElementById('previewStationId').textContent = st.id;
+        document.getElementById('previewStationName').textContent = st.name;
+        document.getElementById('previewStationStatus').textContent =
+          `${LEVEL_LABELS[effLevel]} / ${st.capacityMWh} MWh / ${st.pcsStatus}`;
+        document.getElementById('previewImg').src = IMG_PATHS[state.previewImgMode];
+        document.getElementById('previewBtnThermal').classList.toggle('active', state.previewImgMode === 'thermal');
+        document.getElementById('previewBtnAerial').classList.toggle('active', state.previewImgMode === 'aerial');
+
+        const pmTemp = document.getElementById('pmTemp');
+        pmTemp.textContent = st.maxTemp + '℃';
+        pmTemp.className = 'pm-val' + (st.maxTemp >= 50 ? ' critical' : '');
+
+        const pmRise = document.getElementById('pmRise');
+        pmRise.textContent = st.tempRise;
+        pmRise.className = 'pm-val' + (st.tempRise.includes('+3') || st.tempRise.includes('+4') ? ' critical' : '');
+
+        const pmDiff = document.getElementById('pmDiff');
+        pmDiff.textContent = st.cellDiffMv + ' mV';
+        pmDiff.className = 'pm-val' + (st.cellDiffMv >= 150 ? ' critical' : '');
+
+        document.getElementById('previewEngineer').textContent = `值班：${st.leadEngineer}（${st.phone}）`;
+      }
+
+      // Render Right Panel 2: Live Alert Queue
+      function renderAlertQueue() {
+        const container = document.getElementById('alertQueueBody');
+        const list = getFilteredAlerts();
+        const pendingCount = list.filter(a => a.status === 'pending').length;
+        document.getElementById('alertQueueMeta').textContent = `${pendingCount} 待处置 / 共 ${list.length} 条`;
+
+        if (!list.length) {
+          container.innerHTML = '<div class="empty-state">当前筛选条件下暂无活跃告警</div>';
+          return;
+        }
+
+        container.innerHTML = list.map(a => {
+          const isHandled = a.status !== 'pending';
+          const levelTagCls = isHandled ? 'resolved' : a.level;
+          const levelTagTxt = isHandled ? a.handledAction : (a.level === 'critical' ? '高危' : '预警');
+          const slaCls = isHandled ? 'done' : (a.slaSeconds < 420 ? '' : 'warning');
+          const slaTxt = isHandled ? 'SLA 已闭环' : 'SLA ' + formatSeconds(a.slaSeconds);
+
+          return `
+            <div class="alert-card ${isHandled ? 'handled' : ''}" data-alert-id="${a.id}" data-station-id="${a.stationId}">
+              <div class="alert-head">
+                <div class="alert-tags">
+                  <span class="level-tag ${levelTagCls}">${levelTagTxt}</span>
+                  <span class="dim-tag">${a.dimLabel}</span>
+                </div>
+                <span class="sla-timer mono ${slaCls}">${slaTxt}</span>
+              </div>
+              <div class="alert-title">${a.title}</div>
+              <div class="alert-station">${a.stationName} / ${cleanText(a.device)}</div>
+              <div class="alert-foot">
+                <span class="alert-reading tabular">${cleanText(a.reading)}</span>
+                <button type="button" class="btn-outline-xs">${isHandled ? '查看回执' : '排查处置'}</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        container.querySelectorAll('.alert-card').forEach(card => {
+          card.addEventListener('click', () => {
+            focusStation(card.dataset.stationId, true);
+          });
+        });
+      }
+
+      // Focus a station (and optionally open the inspection drawer)
+      function focusStation(stationId, openDrawer) {
+        const st = DATA.stations.find(s => s.id === stationId);
+        if (!st) return;
+        state.focusedStationId = st.id;
+        state.previewImgMode = st.imageMode || 'thermal';
+        renderStationTopList();
+        renderMapDynamic();
+        renderFocusedPreview();
+        if (openDrawer) {
+          openStationDrawer(st.id);
+        }
+      }
+
+      // Drawer Logic
+      function openStationDrawer(stationId) {
+        const st = DATA.stations.find(s => s.id === stationId);
+        if (!st) return;
+        state.drawerOpen = true;
+        state.drawerStationId = st.id;
+        state.drawerImgMode = st.imageMode || 'thermal';
+        renderDrawerContent();
+        document.getElementById('drawerBackdrop').classList.add('open');
+        const drawer = document.getElementById('stationDrawer');
+        drawer.classList.add('open');
+        drawer.setAttribute('aria-hidden', 'false');
+      }
+
+      function closeStationDrawer() {
+        state.drawerOpen = false;
+        document.getElementById('drawerBackdrop').classList.remove('open');
+        const drawer = document.getElementById('stationDrawer');
+        drawer.classList.remove('open');
+        drawer.setAttribute('aria-hidden', 'true');
+      }
+
+      function renderDrawerContent() {
+        const st = DATA.stations.find(s => s.id === state.drawerStationId);
+        if (!st) return;
+        const effLevel = getEffectiveStationLevel(st);
+        const reg = DATA.gridRegions.find(r => r.id === st.region);
+
+        document.getElementById('drawerStationId').textContent = st.id;
+        document.getElementById('drawerStationName').textContent = st.name;
+
+        const lvTag = document.getElementById('drawerLevelTag');
+        lvTag.textContent = LEVEL_LABELS[effLevel];
+        lvTag.className = 'level-tag ' + (effLevel === 'normal' ? 'resolved' : effLevel);
+
+        document.getElementById('drawerMetaGrid').innerHTML = `
+          <div><div class="dm-label">装机容量 / 功率</div><div class="dm-val tabular">${st.capacityMWh} MWh / ${st.powerMW} MW</div></div>
+          <div><div class="dm-label">所属电网与省份</div><div class="dm-val">${reg ? reg.name : ''} / ${st.province}</div></div>
+          <div><div class="dm-label">值班负责人</div><div class="dm-val">${st.leadEngineer}</div></div>
+          <div><div class="dm-label">调度直通电话</div><div class="dm-val mono">${st.phone}</div></div>
+        `;
+
+        document.getElementById('drawerImg').src = IMG_PATHS[state.drawerImgMode];
+        document.getElementById('drawerTabThermal').classList.toggle('active', state.drawerImgMode === 'thermal');
+        document.getElementById('drawerTabAerial').classList.toggle('active', state.drawerImgMode === 'aerial');
+        document.getElementById('drawerBatteryType').textContent = cleanText(st.batteryType);
+
+        document.getElementById('drawerTelemetryGrid').innerHTML = `
+          <div class="tel-card"><div class="tel-label">最高单体温度</div><div class="tel-val ${st.maxTemp >= 50 ? 'critical' : (st.maxTemp >= 42 ? 'warning' : '')}">${st.maxTemp}℃</div></div>
+          <div class="tel-card"><div class="tel-label">温升速率</div><div class="tel-val ${st.tempRise.includes('+3') || st.tempRise.includes('+4') ? 'critical' : ''}">${st.tempRise}</div></div>
+          <div class="tel-card"><div class="tel-label">单体压差</div><div class="tel-val ${st.cellDiffMv >= 150 ? 'critical' : (st.cellDiffMv >= 90 ? 'warning' : '')}">${st.cellDiffMv} mV</div></div>
+          <div class="tel-card"><div class="tel-label">电池簇 SOH</div><div class="tel-val ${st.soh < 90 ? 'warning' : ''}">${st.soh}%</div></div>
+          <div class="tel-card"><div class="tel-label">对地绝缘阻值</div><div class="tel-val ${st.insulation.includes('0.') ? 'critical' : ''}">${st.insulation}</div></div>
+          <div class="tel-card"><div class="tel-label">PCS 运行工况</div><div class="tel-val">${st.pcsStatus}</div></div>
+        `;
+
+        // Render mini telemetry sparkline
+        const wave = st.telemetryWave || [30, 32, 33, 35, 36, 38, 40, 42];
+        const minW = Math.min(...wave) * 0.95;
+        const maxW = Math.max(...wave) * 1.05 || 100;
+        const W = 420, H = 74, px = 14, py = 12;
+        const wPts = wave.map((v, i) => {
+          const x = px + (i / (wave.length - 1)) * (W - px * 2);
+          const y = H - py - ((v - minW) / (maxW - minW || 1)) * (H - py * 2);
+          return { x: +x.toFixed(1), y: +y.toFixed(1), v };
+        });
+        const strokeColor = effLevel === 'critical' ? '#D92D20' : (effLevel === 'warning' ? '#D97706' : '#059669');
+        const pathD = wPts.map((p, i) => (i === 0 ? 'M' : 'L') + p.x + ',' + p.y).join(' ');
+        document.getElementById('drawerWaveSvg').innerHTML = `
+          <line x1="${px}" y1="${H - py}" x2="${W - px}" y2="${H - py}" stroke="#E2E8F0" stroke-width="1"/>
+          <path d="${pathD}" fill="none" stroke="${strokeColor}" stroke-width="2.2"/>
+          ${wPts.map(p => `<circle cx="${p.x}" cy="${p.y}" r="3.2" fill="${strokeColor}" stroke="#FFFFFF" stroke-width="1.2"/>`).join('')}
+        `;
+
+        // Update disposal action buttons state
+        const logs = state.stationLogs[st.id] || [];
+        document.querySelectorAll('#drawerActionGrid .action-btn').forEach(btn => {
+          const act = btn.dataset.action;
+          const done = logs.some(l => l.action === act);
+          btn.classList.toggle('done', done);
+          btn.textContent = done ? ACTION_META[act].statusText : ACTION_META[act].label;
+        });
+
+        // Render disposal log
+        const logEl = document.getElementById('drawerDisposalLog');
+        document.getElementById('drawerLogCount').textContent = logs.length + ' 条记录';
+        if (!logs.length) {
+          logEl.innerHTML = '<div style="color:var(--text-muted);font-size:13px;">尚无应急处置指令回执，点击上方按钮可实时闭环告警。</div>';
+        } else {
+          logEl.innerHTML = logs.map(l => `
+            <div class="log-entry">
+              <span><strong>${l.text}</strong></span>
+              <span class="mono" style="font-size:12px;color:var(--text-muted);">${l.time}</span>
+            </div>
+          `).join('');
+        }
+      }
+
+      function handleEmergencyAction(actionKey) {
+        const st = DATA.stations.find(s => s.id === state.drawerStationId);
+        if (!st) return;
+        const meta = ACTION_META[actionKey];
+        if (!state.stationLogs[st.id]) state.stationLogs[st.id] = [];
+
+        const nowStr = document.getElementById('liveClock').textContent;
+        if (!state.stationLogs[st.id].some(l => l.action === actionKey)) {
+          state.stationLogs[st.id].unshift({
+            action: actionKey,
+            text: `${meta.statusText}（${st.name}）`,
+            time: nowStr
+          });
+        }
+
+        // Update alerts belonging to this station
+        let newlyClosed = 0;
+        let newlyClosedCrit = 0;
+        state.alerts.forEach(a => {
+          if (a.stationId === st.id && a.status === 'pending') {
+            a.status = 'handled';
+            a.handledAction = meta.statusText;
+            newlyClosed++;
+            if (a.level === 'critical') newlyClosedCrit++;
+          }
+        });
+
+        if (newlyClosed > 0) {
+          state.closedCount += newlyClosed;
+          state.closedCriticalCount += newlyClosedCrit;
+        }
+
+        showToast(`已执行「${meta.label}」${newlyClosed > 0 ? '，闭环 ' + newlyClosed + ' 条告警' : ''}`);
+        renderAll();
+        renderDrawerContent();
+      }
+
+      // Bind global events
+      function bindEvents() {
+        document.querySelectorAll('#topDimFilters .dim-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.selectedDim = btn.dataset.dim;
+            syncTopDimButtons();
+            renderAll();
+          });
+        });
+
+        document.getElementById('clearFilterBtn').addEventListener('click', () => {
+          state.selectedDim = 'all';
+          state.selectedRegion = 'all';
+          state.selectedProvince = null;
+          document.getElementById('regionSelect').value = 'all';
+          syncTopDimButtons();
+          renderAll();
+        });
+
+        document.getElementById('previewBtnThermal').addEventListener('click', () => {
+          state.previewImgMode = 'thermal';
+          renderFocusedPreview();
+        });
+        document.getElementById('previewBtnAerial').addEventListener('click', () => {
+          state.previewImgMode = 'aerial';
+          renderFocusedPreview();
+        });
+        document.getElementById('openFocusedDrawerBtn').addEventListener('click', () => {
+          openStationDrawer(state.focusedStationId);
+        });
+
+        document.getElementById('drawerCloseBtn').addEventListener('click', closeStationDrawer);
+        document.getElementById('drawerBackdrop').addEventListener('click', closeStationDrawer);
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape' && state.drawerOpen) closeStationDrawer();
+        });
+
+        document.getElementById('drawerTabThermal').addEventListener('click', () => {
+          state.drawerImgMode = 'thermal';
+          renderDrawerContent();
+        });
+        document.getElementById('drawerTabAerial').addEventListener('click', () => {
+          state.drawerImgMode = 'aerial';
+          renderDrawerContent();
+        });
+
+        document.querySelectorAll('#drawerActionGrid .action-btn').forEach(btn => {
+          btn.addEventListener('click', () => handleEmergencyAction(btn.dataset.action));
+        });
+      }
+
+      // Live Clock + SLA Countdown Tick
+      function startTimers() {
+        let secBase = 22 * 3600 + 34 * 60 + 12;
+        setInterval(() => {
+          secBase = (secBase + 1) % 86400;
+          const hh = String(Math.floor(secBase / 3600)).padStart(2, '0');
+          const mm = String(Math.floor((secBase % 3600) / 60)).padStart(2, '0');
+          const ss = String(secBase % 60).padStart(2, '0');
+          document.getElementById('liveClock').textContent = `${hh}:${mm}:${ss}`;
+
+          let changed = false;
+          state.alerts.forEach(a => {
+            if (a.status === 'pending' && a.slaSeconds > 0) {
+              a.slaSeconds--;
+              changed = true;
+            }
+          });
+          if (changed) {
+            document.querySelectorAll('.alert-card').forEach(card => {
+              const a = state.alerts.find(item => item.id === card.dataset.alertId);
+              if (a && a.status === 'pending') {
+                const timerEl = card.querySelector('.sla-timer');
+                if (timerEl) timerEl.textContent = 'SLA ' + formatSeconds(a.slaSeconds);
+              }
+            });
+          }
+        }, 1000);
+      }
+
+      function renderAll() {
+        renderKPIs();
+        renderDimBreakdown();
+        renderStationTopList();
+        renderMapDynamic();
+        renderTimeline();
+        renderFocusedPreview();
+        renderAlertQueue();
+      }
+
+      // Boot
+      initRegionSelect();
+      initMapBase();
+      bindEvents();
+      renderAll();
+      startTimers();
+    })();
+  </script>
+</body>
+</html>

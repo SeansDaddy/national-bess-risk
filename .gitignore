@@ -1,0 +1,6 @@
+# 忽略本地截图打磨过程产生的临时图片目录
+polish/
+design-demos/polish/
+*.log
+.DS_Store
+Thumbs.db

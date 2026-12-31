@@ -1,0 +1,2788 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>国能安盾 — 全国储能电站应急研判舱</title>
+  <style>
+    :root {
+      --bg-base: #111214;
+      --bg-panel: #181A1E;
+      --bg-elevated: #1F2228;
+      --bg-hover: #262A32;
+      --border-hard: #2D323B;
+      --border-strong: #454C59;
+      --text-primary: #F5F6F7;
+      --text-secondary: #A6ADB9;
+      --text-muted: #8E96A4;
+      --hazard-yellow: #F5C400;
+      --hazard-yellow-dim: #332B08;
+      --critical-red: #FF3D2E;
+      --critical-red-dim: #331312;
+      --safe-green: #22C55E;
+      --safe-green-dim: #102A1B;
+      --font-sans: 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', 'Helvetica Neue', Arial, sans-serif;
+      --font-mono: 'Consolas', 'Cascadia Mono', 'SFMono-Regular', 'Liberation Mono', 'Courier New', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      border-radius: 0;
+    }
+
+    html, body {
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    button {
+      font-family: inherit;
+      color: inherit;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+    }
+
+    button:focus-visible,
+    [tabindex]:focus-visible {
+      outline: 2px solid var(--hazard-yellow);
+      outline-offset: -2px;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ================= DESKTOP SHELL (1440x900) ================= */
+    .console-shell {
+      display: grid;
+      grid-template-rows: 48px 1fr;
+      height: 100vh;
+      min-height: 820px;
+      width: 100%;
+      background: var(--bg-base);
+      overflow: hidden;
+    }
+
+    /* ================= TOP 48px EMERGENCY BAR ================= */
+    .topbar {
+      display: flex;
+      align-items: stretch;
+      justify-content: space-between;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border-strong);
+      height: 48px;
+      min-height: 48px;
+      z-index: 20;
+    }
+
+    .brand-block {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0 16px;
+      border-right: 1px solid var(--border-hard);
+      flex-shrink: 0;
+      background: var(--bg-base);
+    }
+
+    .brand-mark {
+      width: 24px;
+      height: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--hazard-yellow);
+      color: var(--bg-base);
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      color: var(--text-primary);
+      white-space: nowrap;
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      padding-left: 10px;
+      border-left: 1px solid var(--border-hard);
+      white-space: nowrap;
+    }
+
+    .region-tabs {
+      display: flex;
+      align-items: stretch;
+      flex: 1;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .region-tabs::-webkit-scrollbar {
+      display: none;
+    }
+
+    .region-tab {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 0 14px;
+      min-height: 44px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      border-right: 1px solid var(--border-hard);
+      white-space: nowrap;
+      transition: background-color 0.12s ease, color 0.12s ease;
+    }
+
+    .region-tab:hover {
+      background: var(--bg-hover);
+      color: var(--text-primary);
+    }
+
+    .region-tab.active {
+      background: var(--hazard-yellow);
+      color: var(--bg-base);
+    }
+
+    .region-tab .tab-count {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      opacity: 0.85;
+    }
+
+    .topbar-meta {
+      display: flex;
+      align-items: stretch;
+      flex-shrink: 0;
+    }
+
+    .meta-cell {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 14px;
+      border-left: 1px solid var(--border-hard);
+      font-size: 13px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .meta-cell strong {
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-weight: 700;
+    }
+
+    .sim-tag {
+      background: var(--hazard-yellow-dim);
+      color: var(--hazard-yellow);
+      border: 1px solid var(--hazard-yellow);
+      padding: 2px 8px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+
+    .clock-cell {
+      background: var(--bg-base);
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 15px;
+      font-weight: 700;
+      padding: 0 16px;
+      border-left: 1px solid var(--border-hard);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .live-sq {
+      width: 8px;
+      height: 8px;
+      background: var(--critical-red);
+      display: inline-block;
+      animation: blink-hard 1.4s steps(2, start) infinite;
+    }
+
+    @keyframes blink-hard {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.2; }
+    }
+
+    /* ================= MAIN 3-COLUMN MATRIX ================= */
+    .matrix-body {
+      display: grid;
+      grid-template-columns: 360px 1fr 360px;
+      min-height: 0;
+      height: 100%;
+    }
+
+    .col-left,
+    .col-center,
+    .col-right {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      min-width: 0;
+    }
+
+    .col-left {
+      border-right: 1px solid var(--border-strong);
+      background: var(--bg-panel);
+    }
+
+    .col-center {
+      background: var(--bg-base);
+      position: relative;
+    }
+
+    .col-right {
+      border-left: 1px solid var(--border-strong);
+      background: var(--bg-panel);
+    }
+
+    /* ================= LEFT COLUMN: BRUTALIST KPI + 4D + IR FRAME ================= */
+    .kpi-top-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      border-bottom: 1px solid var(--border-strong);
+    }
+
+    .kpi-box {
+      padding: 12px 14px 10px;
+      background: var(--bg-base);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .kpi-box:first-child {
+      border-right: 1px solid var(--border-hard);
+    }
+
+    .kpi-box.is-critical {
+      background: #1A1112;
+    }
+
+    .kpi-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+
+    .kpi-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      letter-spacing: 0.04em;
+    }
+
+    .kpi-badge-red {
+      background: var(--critical-red);
+      color: #111214;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 1px 6px;
+      line-height: 1.3;
+    }
+
+    .kpi-badge-ok {
+      background: var(--safe-green-dim);
+      color: var(--safe-green);
+      border: 1px solid var(--safe-green);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 1px 6px;
+      line-height: 1.3;
+    }
+
+    .kpi-figure-row {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      line-height: 1;
+    }
+
+    .kpi-giant {
+      font-family: var(--font-mono);
+      font-size: 62px;
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      line-height: 0.94;
+      color: var(--text-primary);
+    }
+
+    .kpi-giant.red {
+      color: var(--critical-red);
+    }
+
+    .kpi-giant.green {
+      color: var(--safe-green);
+    }
+
+    .kpi-unit {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+
+    .kpi-subline {
+      margin-top: 6px;
+      font-size: 12px;
+      color: var(--text-secondary);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    /* SLA URGENT STRIP */
+    .sla-urgent-box {
+      background: var(--hazard-yellow);
+      color: var(--bg-base);
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border-strong);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .sla-urgent-box.all-clear {
+      background: var(--safe-green-dim);
+      color: var(--safe-green);
+      border-bottom: 1px solid var(--safe-green);
+    }
+
+    .sla-left {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .sla-title {
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .sla-target {
+      font-size: 14px;
+      font-weight: 800;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .sla-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .sla-countdown {
+      font-family: var(--font-mono);
+      font-size: 40px;
+      font-weight: 800;
+      line-height: 1;
+      letter-spacing: -0.03em;
+    }
+
+    .sla-go-btn {
+      background: var(--bg-base);
+      color: var(--hazard-yellow);
+      font-size: 13px;
+      font-weight: 800;
+      padding: 8px 10px;
+      min-height: 44px;
+      border: 1px solid var(--bg-base);
+      white-space: nowrap;
+    }
+
+    .sla-go-btn:hover {
+      background: #232730;
+    }
+
+    /* 4D RISK MATRIX */
+    .section-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 14px;
+      background: var(--bg-elevated);
+      border-bottom: 1px solid var(--border-hard);
+      min-height: 36px;
+    }
+
+    .section-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--text-primary);
+      letter-spacing: 0.03em;
+    }
+
+    .section-action {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--hazard-yellow);
+      padding: 2px 6px;
+      border: 1px solid var(--border-strong);
+    }
+
+    .section-action:hover {
+      background: var(--hazard-yellow);
+      color: var(--bg-base);
+      border-color: var(--hazard-yellow);
+    }
+
+    .dim-list {
+      display: flex;
+      flex-direction: column;
+      border-bottom: 1px solid var(--border-strong);
+    }
+
+    .dim-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 6px;
+      padding: 9px 14px;
+      min-height: 48px;
+      border-bottom: 1px solid var(--border-hard);
+      text-align: left;
+      background: var(--bg-panel);
+      transition: background-color 0.1s ease;
+    }
+
+    .dim-row:last-child {
+      border-bottom: none;
+    }
+
+    .dim-row:hover {
+      background: var(--bg-hover);
+    }
+
+    .dim-row.active {
+      background: #252214;
+      box-shadow: inset 3px 0 0 var(--hazard-yellow);
+    }
+
+    .dim-row-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      grid-column: 1 / -1;
+      gap: 8px;
+    }
+
+    .dim-name {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .dim-nums {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 13px;
+    }
+
+    .dim-crit-pill {
+      background: var(--critical-red-dim);
+      color: #FF786E;
+      border: 1px solid var(--critical-red);
+      padding: 0 5px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .dim-total {
+      font-weight: 800;
+      color: var(--text-primary);
+      font-size: 15px;
+    }
+
+    .dim-bar-track {
+      grid-column: 1 / -1;
+      height: 6px;
+      background: var(--bg-base);
+      border: 1px solid var(--border-hard);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .dim-bar-fill {
+      height: 100%;
+      background: var(--hazard-yellow);
+    }
+
+    .dim-bar-fill.has-crit {
+      background: var(--critical-red);
+    }
+
+    /* LIVE IR THERMAL FRAME (PINNED LEFT BOTTOM) */
+    .ir-module {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 210px;
+      background: var(--bg-base);
+    }
+
+    .ir-viewport {
+      position: relative;
+      flex: 1;
+      min-height: 150px;
+      overflow: hidden;
+      cursor: pointer;
+      background: #0A0B0D;
+      border-bottom: 1px solid var(--border-hard);
+    }
+
+    .ir-viewport img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.25s ease;
+    }
+
+    .ir-viewport:hover img {
+      transform: scale(1.03);
+    }
+
+    .ir-reticle {
+      position: absolute;
+      inset: 10px;
+      border: 1px solid rgba(245, 196, 0, 0.45);
+      pointer-events: none;
+    }
+
+    .ir-reticle::before,
+    .ir-reticle::after {
+      content: '';
+      position: absolute;
+      background: var(--hazard-yellow);
+    }
+
+    .ir-reticle::before {
+      width: 16px;
+      height: 2px;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+    }
+
+    .ir-reticle::after {
+      width: 2px;
+      height: 16px;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+    }
+
+    .ir-hud-top {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 10px;
+      background: rgba(17, 18, 20, 0.88);
+      border-bottom: 1px solid var(--border-hard);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .ir-live-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: #FFFFFF;
+    }
+
+    .ir-temp-readout {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--critical-red);
+    }
+
+    .ir-hud-bottom {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 10px;
+      background: rgba(17, 18, 20, 0.92);
+      border-top: 1px solid var(--border-hard);
+      font-size: 12px;
+    }
+
+    .ir-station-name {
+      font-weight: 700;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 210px;
+    }
+
+    .ir-open-hint {
+      color: var(--hazard-yellow);
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .ir-footer-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      background: var(--bg-panel);
+    }
+
+    .ir-stat {
+      padding: 7px 10px;
+      border-right: 1px solid var(--border-hard);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .ir-stat:last-child {
+      border-right: none;
+    }
+
+    .ir-stat-k {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .ir-stat-v {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    .ir-stat-v.danger {
+      color: var(--critical-red);
+    }
+
+    /* ================= CENTER COLUMN: CHINA TACTICAL MAP + BOTTOM STRIP ================= */
+    .map-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 0 16px;
+      height: 40px;
+      min-height: 40px;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border-hard);
+      flex-wrap: nowrap;
+    }
+
+    .map-scope-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .map-scope-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--text-primary);
+      white-space: nowrap;
+    }
+
+    .filter-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--hazard-yellow);
+      color: var(--bg-base);
+      font-size: 12px;
+      font-weight: 800;
+      padding: 2px 8px;
+      white-space: nowrap;
+    }
+
+    .map-legend {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 12px;
+      color: var(--text-secondary);
+      flex-shrink: 0;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .legend-sq {
+      width: 10px;
+      height: 10px;
+      display: inline-block;
+    }
+
+    .map-stage {
+      flex: 1;
+      position: relative;
+      min-height: 360px;
+      background-color: var(--bg-base);
+      background-image:
+        linear-gradient(to right, #1D2026 1px, transparent 1px),
+        linear-gradient(to bottom, #1D2026 1px, transparent 1px);
+      background-size: 40px 40px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .map-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .province-path {
+      fill: #1A1D23;
+      stroke: #343A46;
+      stroke-width: 1;
+      cursor: pointer;
+      transition: fill 0.12s ease, stroke 0.12s ease;
+    }
+
+    .province-path:hover {
+      fill: #272C36;
+      stroke: var(--hazard-yellow);
+      stroke-width: 1.4;
+    }
+
+    .province-path.in-region {
+      fill: #22262F;
+      stroke: #4E5768;
+    }
+
+    .province-path.out-region {
+      fill: #14161A;
+      stroke: #242830;
+    }
+
+    .province-path.has-warning {
+      fill: #262214;
+      stroke: #8A7110;
+    }
+
+    .province-path.has-critical {
+      fill: #2D1516;
+      stroke: #B83128;
+    }
+
+    .province-path.selected-prov {
+      fill: #332B08;
+      stroke: var(--hazard-yellow);
+      stroke-width: 2;
+    }
+
+    .station-marker {
+      cursor: pointer;
+    }
+
+    .pulse-box {
+      fill: none;
+      stroke: var(--critical-red);
+      stroke-width: 1.5;
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: pulse-square 1.8s ease-out infinite;
+    }
+
+    @keyframes pulse-square {
+      0% { transform: scale(1); opacity: 0.95; }
+      100% { transform: scale(2.4); opacity: 0; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .pulse-box, .live-sq {
+        animation: none;
+      }
+    }
+
+    .map-coord-hud {
+      position: absolute;
+      top: 10px;
+      left: 12px;
+      display: flex;
+      gap: 12px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-secondary);
+      background: rgba(17, 18, 20, 0.9);
+      border: 1px solid var(--border-hard);
+      padding: 4px 10px;
+      pointer-events: none;
+    }
+
+    /* SOUTH CHINA SEA INSET */
+    .scs-inset {
+      position: absolute;
+      right: 12px;
+      bottom: 12px;
+      width: 96px;
+      height: 118px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-strong);
+      display: flex;
+      flex-direction: column;
+      pointer-events: none;
+    }
+
+    .scs-inset-head {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      text-align: center;
+      padding: 2px 4px;
+      border-bottom: 1px solid var(--border-hard);
+      background: var(--bg-base);
+    }
+
+    .scs-inset svg {
+      flex: 1;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* MAP TOOLTIP */
+    .map-tooltip {
+      position: absolute;
+      z-index: 30;
+      pointer-events: none;
+      background: var(--bg-base);
+      border: 1px solid var(--hazard-yellow);
+      padding: 10px 12px;
+      min-width: 220px;
+      max-width: 290px;
+      display: none;
+    }
+
+    .map-tooltip.visible {
+      display: block;
+    }
+
+    .tt-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--text-primary);
+      margin-bottom: 4px;
+    }
+
+    .tt-sub {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+
+    .tt-metric {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--hazard-yellow);
+    }
+
+    /* BOTTOM HIGH-RISK STATION STRIP */
+    .station-strip {
+      border-top: 1px solid var(--border-strong);
+      background: var(--bg-panel);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      min-height: 112px;
+    }
+
+    .strip-card {
+      padding: 10px 12px;
+      border-right: 1px solid var(--border-hard);
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 4px;
+      background: var(--bg-panel);
+      transition: background-color 0.1s ease;
+      min-width: 0;
+    }
+
+    .strip-card:last-child {
+      border-right: none;
+    }
+
+    .strip-card:hover {
+      background: var(--bg-hover);
+    }
+
+    .strip-card.level-critical {
+      background: #1B1213;
+    }
+
+    .strip-card.level-critical:hover {
+      background: #281819;
+    }
+
+    .strip-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .strip-prov {
+      font-size: 12px;
+      font-weight: 800;
+      padding: 1px 6px;
+      background: var(--bg-elevated);
+      color: var(--text-secondary);
+      border: 1px solid var(--border-hard);
+    }
+
+    .strip-card.level-critical .strip-prov {
+      background: var(--critical-red);
+      color: #111214;
+      border-color: var(--critical-red);
+    }
+
+    .strip-card.level-warning .strip-prov {
+      background: var(--hazard-yellow);
+      color: var(--bg-base);
+      border-color: var(--hazard-yellow);
+    }
+
+    .strip-score {
+      font-family: var(--font-mono);
+      font-size: 20px;
+      font-weight: 800;
+      line-height: 1;
+      color: var(--text-primary);
+    }
+
+    .strip-card.level-critical .strip-score {
+      color: var(--critical-red);
+    }
+
+    .strip-card.level-warning .strip-score {
+      color: var(--hazard-yellow);
+    }
+
+    .strip-name {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .strip-metric {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* ================= RIGHT COLUMN: ALERT QUEUE ================= */
+    .queue-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 14px;
+      height: 40px;
+      min-height: 40px;
+      background: var(--bg-elevated);
+      border-bottom: 1px solid var(--border-hard);
+    }
+
+    .queue-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .queue-count {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 800;
+      padding: 1px 6px;
+      background: var(--critical-red);
+      color: #111214;
+    }
+
+    .queue-tabs {
+      display: flex;
+      border: 1px solid var(--border-strong);
+    }
+
+    .q-tab {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 8px;
+      color: var(--text-secondary);
+      border-right: 1px solid var(--border-strong);
+    }
+
+    .q-tab:last-child {
+      border-right: none;
+    }
+
+    .q-tab.active {
+      background: var(--hazard-yellow);
+      color: var(--bg-base);
+    }
+
+    .alert-list {
+      flex: 1;
+      overflow-y: auto;
+      min-height: 0;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border-strong) var(--bg-base);
+    }
+
+    .alert-item {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border-hard);
+      background: var(--bg-panel);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .alert-item.is-critical {
+      background: #1A1213;
+    }
+
+    .alert-item.is-resolved {
+      background: #131715;
+      opacity: 0.78;
+    }
+
+    .alert-meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .alert-tags {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .lvl-tag {
+      font-size: 12px;
+      font-weight: 800;
+      padding: 1px 6px;
+      line-height: 1.3;
+    }
+
+    .lvl-tag.critical {
+      background: var(--critical-red);
+      color: #111214;
+    }
+
+    .lvl-tag.warning {
+      background: var(--hazard-yellow);
+      color: var(--bg-base);
+    }
+
+    .lvl-tag.resolved {
+      background: var(--safe-green);
+      color: var(--bg-base);
+    }
+
+    .dim-tag {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      border: 1px solid var(--border-strong);
+      padding: 1px 6px;
+      line-height: 1.3;
+    }
+
+    .alert-sla {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--hazard-yellow);
+    }
+
+    .alert-sla.urgent {
+      color: var(--critical-red);
+    }
+
+    .alert-sla.done {
+      color: var(--safe-green);
+    }
+
+    .alert-station {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    .alert-device {
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .alert-reading {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-primary);
+      background: var(--bg-base);
+      border: 1px solid var(--border-hard);
+      padding: 5px 8px;
+    }
+
+    .alert-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    .btn-hard {
+      min-height: 36px;
+      padding: 6px 10px;
+      font-size: 13px;
+      font-weight: 700;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      text-align: center;
+      transition: background-color 0.1s ease, color 0.1s ease;
+    }
+
+    .btn-hard:hover {
+      background: var(--bg-hover);
+      border-color: var(--text-primary);
+    }
+
+    .btn-hard.btn-primary {
+      background: var(--hazard-yellow);
+      color: var(--bg-base);
+      border-color: var(--hazard-yellow);
+      font-weight: 800;
+    }
+
+    .btn-hard.btn-primary:hover {
+      background: #FFD426;
+    }
+
+    .btn-hard.btn-danger {
+      background: var(--critical-red);
+      color: #111214;
+      border-color: var(--critical-red);
+      font-weight: 800;
+    }
+
+    .btn-hard.btn-danger:hover {
+      background: #FF594D;
+    }
+
+    .btn-hard:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .queue-footer {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      border-top: 1px solid var(--border-strong);
+      background: var(--bg-base);
+      min-height: 48px;
+    }
+
+    .qf-cell {
+      padding: 6px 10px;
+      border-right: 1px solid var(--border-hard);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .qf-cell:last-child {
+      border-right: none;
+    }
+
+    .qf-k {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .qf-v {
+      font-family: var(--font-mono);
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    .empty-state {
+      padding: 36px 16px;
+      text-align: center;
+      color: var(--text-secondary);
+      font-size: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* ================= TACTICAL DRILL-DOWN OVERLAY ================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(8, 9, 11, 0.86);
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .tactical-modal {
+      width: 100%;
+      max-width: 1120px;
+      max-height: 90vh;
+      background: var(--bg-panel);
+      border: 2px solid var(--hazard-yellow);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .tactical-modal.is-critical {
+      border-color: var(--critical-red);
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 16px;
+      background: var(--bg-base);
+      border-bottom: 1px solid var(--border-strong);
+    }
+
+    .modal-title-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .modal-id {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 800;
+      padding: 2px 8px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      color: var(--hazard-yellow);
+    }
+
+    .modal-title {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    .modal-close {
+      min-width: 44px;
+      min-height: 44px;
+      padding: 0 14px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-elevated);
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    .modal-close:hover {
+      background: var(--critical-red);
+      border-color: var(--critical-red);
+      color: #FFFFFF;
+    }
+
+    .modal-body {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      overflow-y: auto;
+      min-height: 0;
+    }
+
+    .modal-col-visual {
+      border-right: 1px solid var(--border-strong);
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-base);
+    }
+
+    .visual-switch-bar {
+      display: flex;
+      border-bottom: 1px solid var(--border-hard);
+      background: var(--bg-panel);
+    }
+
+    .v-tab {
+      flex: 1;
+      min-height: 44px;
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--text-secondary);
+      border-right: 1px solid var(--border-hard);
+    }
+
+    .v-tab:last-child {
+      border-right: none;
+    }
+
+    .v-tab.active {
+      background: var(--hazard-yellow);
+      color: var(--bg-base);
+    }
+
+    .modal-img-stage {
+      position: relative;
+      height: 280px;
+      background: #08090B;
+      border-bottom: 1px solid var(--border-hard);
+      overflow: hidden;
+    }
+
+    .modal-img-stage img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .chart-box {
+      padding: 12px 16px;
+      background: var(--bg-base);
+      flex: 1;
+    }
+
+    .chart-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .modal-col-ops {
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-panel);
+    }
+
+    .station-meta-strip {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      border-bottom: 1px solid var(--border-hard);
+      background: var(--bg-elevated);
+    }
+
+    .sm-item {
+      padding: 8px 14px;
+      border-right: 1px solid var(--border-hard);
+      border-bottom: 1px solid var(--border-hard);
+      font-size: 13px;
+    }
+
+    .sm-item:nth-child(2n) {
+      border-right: none;
+    }
+
+    .sm-item span {
+      display: block;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .sm-item strong {
+      color: var(--text-primary);
+      font-weight: 700;
+    }
+
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      border-bottom: 1px solid var(--border-strong);
+      background: var(--bg-base);
+    }
+
+    .tel-cell {
+      padding: 10px 12px;
+      border-right: 1px solid var(--border-hard);
+      border-bottom: 1px solid var(--border-hard);
+    }
+
+    .tel-cell:nth-child(3n) {
+      border-right: none;
+    }
+
+    .tel-k {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-bottom: 2px;
+    }
+
+    .tel-v {
+      font-family: var(--font-mono);
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    .tel-v.danger {
+      color: var(--critical-red);
+    }
+
+    .tel-v.warn {
+      color: var(--hazard-yellow);
+    }
+
+    .ops-panel {
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+    }
+
+    .ops-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--hazard-yellow);
+      letter-spacing: 0.04em;
+    }
+
+    .ops-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .ops-btn {
+      min-height: 46px;
+      padding: 10px 12px;
+      font-size: 14px;
+      font-weight: 800;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      text-align: left;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .ops-btn:hover:not(:disabled) {
+      border-color: var(--hazard-yellow);
+      background: var(--bg-hover);
+    }
+
+    .ops-btn.fuse-btn {
+      background: var(--critical-red);
+      border-color: var(--critical-red);
+      color: #111214;
+    }
+
+    .ops-btn.fuse-btn:hover:not(:disabled) {
+      background: #FF594D;
+    }
+
+    .ops-btn.done-state {
+      background: var(--safe-green-dim);
+      border-color: var(--safe-green);
+      color: var(--safe-green);
+    }
+
+    .cmd-log {
+      margin-top: 4px;
+      background: var(--bg-base);
+      border: 1px solid var(--border-hard);
+      padding: 8px 10px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-secondary);
+      max-height: 110px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .cmd-log-line strong {
+      color: var(--safe-green);
+    }
+
+    /* TOAST */
+    .toast-bar {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--hazard-yellow);
+      color: var(--bg-base);
+      border: 2px solid var(--bg-base);
+      padding: 10px 18px;
+      font-size: 14px;
+      font-weight: 800;
+      z-index: 200;
+      display: none;
+    }
+
+    .toast-bar.show {
+      display: block;
+    }
+
+    /* ================= RESPONSIVE (TABLET & MOBILE 390px) ================= */
+    @media (max-width: 1180px) {
+      .console-shell {
+        height: auto;
+        min-height: 100vh;
+        grid-template-rows: auto auto;
+        overflow: visible;
+      }
+
+      .topbar {
+        height: auto;
+        flex-wrap: wrap;
+      }
+
+      .brand-block {
+        width: 100%;
+        justify-content: space-between;
+        border-right: none;
+        border-bottom: 1px solid var(--border-hard);
+        min-height: 48px;
+      }
+
+      .region-tabs {
+        flex: 0 0 100%;
+        width: 100%;
+        border-bottom: 1px solid var(--border-hard);
+      }
+
+      .topbar-meta {
+        width: 100%;
+        justify-content: space-between;
+      }
+
+      .meta-cell {
+        border-left: none;
+        padding: 8px 12px;
+      }
+
+      .matrix-body {
+        grid-template-columns: 1fr;
+        height: auto;
+      }
+
+      .col-left,
+      .col-center,
+      .col-right {
+        border: none;
+        border-bottom: 2px solid var(--border-strong);
+      }
+
+      .ir-viewport {
+        height: 220px;
+      }
+
+      .map-stage {
+        height: 360px;
+        min-height: 360px;
+      }
+
+      .station-strip {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .strip-card {
+        border-bottom: 1px solid var(--border-hard);
+      }
+
+      .alert-list {
+        max-height: 520px;
+      }
+
+      .modal-body {
+        grid-template-columns: 1fr;
+      }
+
+      .modal-col-visual {
+        border-right: none;
+        border-bottom: 1px solid var(--border-strong);
+      }
+    }
+
+    @media (max-width: 640px) {
+      html, body {
+        font-size: 16px;
+      }
+
+      .brand-sub,
+      .meta-cell.hide-sm {
+        display: none;
+      }
+
+      .kpi-giant {
+        font-size: 52px;
+      }
+
+      .sla-countdown {
+        font-size: 34px;
+      }
+
+      .map-header {
+        flex-wrap: wrap;
+        height: auto;
+        padding: 8px 12px;
+      }
+
+      .map-legend {
+        gap: 10px;
+      }
+
+      .station-strip {
+        grid-template-columns: 1fr;
+      }
+
+      .btn-hard {
+        min-height: 44px;
+        font-size: 14px;
+      }
+
+      .ops-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .telemetry-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="console-shell">
+    <!-- TOP 48px EMERGENCY STATUS BAR -->
+    <header class="topbar">
+      <div class="brand-block">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <div class="brand-mark" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+              <path d="M8 1L14 3.5V8.5C14 11.8 11.4 14.1 8 15C4.6 14.1 2 11.8 2 8.5V3.5L8 1Z" fill="#111214"/>
+              <path d="M8.8 3.5L5.2 8.6H7.8L7.2 12.5L10.8 7.4H8.2L8.8 3.5Z" fill="#F5C400"/>
+            </svg>
+          </div>
+          <span class="brand-title">国能安盾</span>
+          <span class="brand-sub">全国储能应急研判舱</span>
+        </div>
+      </div>
+
+      <nav class="region-tabs" id="regionTabs" aria-label="六大电网大区切换"></nav>
+
+      <div class="topbar-meta">
+        <div class="meta-cell hide-sm">
+          接入规模 <strong id="metaFleet">142座 / 18.62GWh</strong>
+        </div>
+        <div class="meta-cell">
+          <span class="sim-tag">模拟态势数据</span>
+        </div>
+        <div class="clock-cell">
+          <span class="live-sq" aria-hidden="true"></span>
+          <span id="liveClock">22:34:18</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- MAIN 3-COLUMN HARD-EDGE MATRIX -->
+    <main class="matrix-body">
+      <!-- LEFT 360px: MASSIVE KPIs + 4D RISK BARS + LIVE IR THERMAL FRAME -->
+      <aside class="col-left" aria-label="核心风险读数与红外监测">
+        <section class="kpi-top-grid">
+          <div class="kpi-box is-critical" id="kpiCritBox">
+            <div class="kpi-head">
+              <span class="kpi-label">高危场站</span>
+              <span class="kpi-badge-red" id="kpiCritTag">一级预警</span>
+            </div>
+            <div class="kpi-figure-row">
+              <span class="kpi-giant red" id="kpiCritVal">03</span>
+              <span class="kpi-unit">座</span>
+            </div>
+            <div class="kpi-subline">
+              <span>预警 <strong class="mono" id="kpiWarnVal">11</strong> 座</span>
+              <span>正常 <strong class="mono" id="kpiNormVal">128</strong></span>
+            </div>
+          </div>
+
+          <div class="kpi-box">
+            <div class="kpi-head">
+              <span class="kpi-label">综合安全指数</span>
+              <span class="kpi-badge-ok" id="kpiOnlineTag">在线 98.6%</span>
+            </div>
+            <div class="kpi-figure-row">
+              <span class="kpi-giant" id="kpiSafetyVal">91.4</span>
+              <span class="kpi-unit">/100</span>
+            </div>
+            <div class="kpi-subline">
+              <span id="kpiScopeLabel">范围：全国总览</span>
+              <span class="mono" id="kpiActiveAlerts">告警 23</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- MOST URGENT SLA COUNTDOWN BAR -->
+        <section class="sla-urgent-box" id="slaUrgentBox">
+          <div class="sla-left">
+            <span class="sla-title" id="slaUrgentTitle">最紧迫 SLA 熔断倒计时</span>
+            <span class="sla-target" id="slaUrgentTarget">青海格尔木昆仑共享储能站</span>
+          </div>
+          <div class="sla-right">
+            <span class="sla-countdown" id="slaUrgentClock">04:18</span>
+            <button class="sla-go-btn" id="slaUrgentBtn" type="button">研判</button>
+          </div>
+        </section>
+
+        <!-- 4-DIMENSION RISK HARD-EDGE BAR MATRIX -->
+        <section aria-label="四维风险分布">
+          <div class="section-bar">
+            <h2 class="section-title">四维风险矩阵（点击联动筛选）</h2>
+            <button class="section-action" id="resetDimBtn" type="button" style="display:none;">清除筛选</button>
+          </div>
+          <div class="dim-list" id="dimList"></div>
+        </section>
+
+        <!-- PINNED LIVE IR THERMAL FRAME -->
+        <section class="ir-module" aria-label="最高危电池舱红外热成像">
+          <div class="section-bar">
+            <h2 class="section-title">最高危电池舱红外热成像实况</h2>
+            <button class="section-action" id="irExpandBtn" type="button">展开排查</button>
+          </div>
+          <div class="ir-viewport" id="irViewport" role="button" tabindex="0" aria-label="点击展开最高危场站排查面板">
+            <img src="../assets/thermal-ir-bess.jpg" alt="最高危电池舱实时红外热成像监测帧" />
+            <div class="ir-reticle" aria-hidden="true"></div>
+            <div class="ir-hud-top">
+              <span class="ir-live-badge"><span class="live-sq"></span>IR-CH03 热像实况</span>
+              <span class="ir-temp-readout" id="irMaxTemp">58.4℃</span>
+            </div>
+            <div class="ir-hud-bottom">
+              <span class="ir-station-name" id="irStationName">青海格尔木昆仑共享储能站</span>
+              <span class="ir-open-hint">点击下钻 [ENTER]</span>
+            </div>
+          </div>
+          <div class="ir-footer-bar">
+            <div class="ir-stat">
+              <span class="ir-stat-k">温升速率</span>
+              <span class="ir-stat-v danger" id="irTempRise">+4.6℃/min</span>
+            </div>
+            <div class="ir-stat">
+              <span class="ir-stat-k">可燃气体 H₂</span>
+              <span class="ir-stat-v danger" id="irGasH2">22 ppm</span>
+            </div>
+            <div class="ir-stat">
+              <span class="ir-stat-k">单体压差</span>
+              <span class="ir-stat-v" id="irCellDiff">142 mV</span>
+            </div>
+          </div>
+        </section>
+      </aside>
+
+      <!-- CENTER 1fr: CHINA TACTICAL GRID MAP + BOTTOM HIGH-RISK STRIP -->
+      <section class="col-center" aria-label="全国电网储能态势图">
+        <div class="map-header">
+          <div class="map-scope-wrap">
+            <h1 class="map-scope-title" id="mapScopeTitle">全国六大电网储能态势</h1>
+            <button class="filter-chip" id="activeFilterChip" type="button" style="display:none;"></button>
+          </div>
+          <div class="map-legend">
+            <span class="legend-item"><span class="legend-sq" style="background:var(--critical-red);"></span>一级高危</span>
+            <span class="legend-item"><span class="legend-sq" style="background:var(--hazard-yellow);"></span>二级预警</span>
+            <span class="legend-item"><span class="legend-sq" style="background:var(--safe-green);"></span>正常运行</span>
+          </div>
+        </div>
+
+        <div class="map-stage" id="mapStage">
+          <div class="map-coord-hud">
+            <span>GRID: CHINA-6REG</span>
+            <span id="hudVisibleStations">显示场站: 14/14</span>
+          </div>
+
+          <svg class="map-svg" id="chinaMapSvg" viewBox="45 65 910 680" preserveAspectRatio="xMidYMid meet" role="img" aria-label="中国六大电网储能电站风险分布地图">
+            <g id="mapGridLines" opacity="0.35">
+              <line x1="250" y1="65" x2="250" y2="745" stroke="#2D323B" stroke-width="1" stroke-dasharray="4 4"/>
+              <line x1="500" y1="65" x2="500" y2="745" stroke="#2D323B" stroke-width="1" stroke-dasharray="4 4"/>
+              <line x1="750" y1="65" x2="750" y2="745" stroke="#2D323B" stroke-width="1" stroke-dasharray="4 4"/>
+              <line x1="45" y1="250" x2="955" y2="250" stroke="#2D323B" stroke-width="1" stroke-dasharray="4 4"/>
+              <line x1="45" y1="450" x2="955" y2="450" stroke="#2D323B" stroke-width="1" stroke-dasharray="4 4"/>
+              <line x1="45" y1="650" x2="955" y2="650" stroke="#2D323B" stroke-width="1" stroke-dasharray="4 4"/>
+            </g>
+            <g id="mapProvinces"></g>
+            <g id="mapStations"></g>
+          </svg>
+
+          <!-- STANDARD SOUTH CHINA SEA INSET -->
+          <div class="scs-inset" aria-label="南海诸岛附图">
+            <div class="scs-inset-head">南海诸岛</div>
+            <svg viewBox="0 0 96 96" fill="none">
+              <rect x="0" y="0" width="96" height="96" fill="#14161A"/>
+              <path d="M18 14L26 12L30 18L24 23L16 20Z" fill="#232832" stroke="#4E5768" stroke-width="1"/>
+              <circle cx="42" cy="34" r="2" fill="#6B7485"/>
+              <circle cx="56" cy="44" r="2" fill="#6B7485"/>
+              <circle cx="38" cy="58" r="2" fill="#6B7485"/>
+              <circle cx="52" cy="68" r="2" fill="#6B7485"/>
+              <path d="M14 28L12 42M15 50L19 64M26 76L40 84M54 84L68 78M76 66L80 52M82 38L80 24M78 14L74 8" stroke="#9EA4B0" stroke-width="1.5" stroke-dasharray="4 3"/>
+            </svg>
+          </div>
+
+          <div class="map-tooltip" id="mapTooltip"></div>
+        </div>
+
+        <!-- BOTTOM HIGH-RISK STATION QUICK STRIP -->
+        <div class="station-strip" id="stationStrip" aria-label="高危场站速览"></div>
+      </section>
+
+      <!-- RIGHT 360px: EMERGENCY ALERT DISPATCH QUEUE -->
+      <aside class="col-right" aria-label="应急告警处置工单流">
+        <div class="queue-head">
+          <div class="queue-title-wrap">
+            <h2 class="section-title">应急告警处置队列</h2>
+            <span class="queue-count" id="queuePendingCount">8</span>
+          </div>
+          <div class="queue-tabs" id="queueStatusTabs">
+            <button class="q-tab active" data-qstatus="all" type="button">全部</button>
+            <button class="q-tab" data-qstatus="pending" type="button">待处置</button>
+            <button class="q-tab" data-qstatus="resolved" type="button">已闭环</button>
+          </div>
+        </div>
+
+        <div class="alert-list" id="alertList"></div>
+
+        <div class="queue-footer">
+          <div class="qf-cell">
+            <span class="qf-k">在岗值守</span>
+            <span class="qf-v" id="qfEngineers">84 人</span>
+          </div>
+          <div class="qf-cell">
+            <span class="qf-k">SLA 达标率</span>
+            <span class="qf-v" id="qfSlaRate">96.8%</span>
+          </div>
+          <div class="qf-cell">
+            <span class="qf-k">本班闭环</span>
+            <span class="qf-v" id="qfResolvedCount">0 条</span>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- TACTICAL DRILL-DOWN & ONE-CLICK FUSE OVERLAY -->
+  <div class="modal-backdrop" id="drillModal" role="dialog" aria-modal="true" aria-labelledby="modalStationTitle">
+    <div class="tactical-modal" id="tacticalModalBox">
+      <div class="modal-head">
+        <div class="modal-title-group">
+          <span class="modal-id" id="modalStationId">QH-GEM-01</span>
+          <h2 class="modal-title" id="modalStationTitle">青海格尔木昆仑共享储能站</h2>
+          <span class="lvl-tag critical" id="modalLevelBadge">一级熔断预警</span>
+        </div>
+        <button class="modal-close" id="modalCloseBtn" type="button">关闭 [ESC]</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="modal-col-visual">
+          <div class="visual-switch-bar">
+            <button class="v-tab active" data-vmode="thermal" type="button">红外热成像实况</button>
+            <button class="v-tab" data-vmode="aerial" type="button">场站航拍实景</button>
+          </div>
+          <div class="modal-img-stage">
+            <img id="modalVisualImg" src="../assets/thermal-ir-bess.jpg" alt="场站监测实况图像" />
+            <div class="ir-reticle" id="modalReticle" aria-hidden="true"></div>
+            <div class="ir-hud-top">
+              <span class="ir-live-badge" id="modalImgLabel"><span class="live-sq"></span>热像实时通道</span>
+              <span class="ir-temp-readout" id="modalImgTemp">58.4℃</span>
+            </div>
+          </div>
+          <div class="chart-box">
+            <div class="chart-head">
+              <span>近 30 分钟关键温升/指标演变曲线</span>
+              <span class="mono" style="color:var(--critical-red);" id="modalWaveLatest">峰值 58.4℃</span>
+            </div>
+            <svg id="modalWaveSvg" viewBox="0 0 520 150" width="100%" height="150" aria-label="场站温升趋势折线图"></svg>
+          </div>
+        </div>
+
+        <div class="modal-col-ops">
+          <div class="station-meta-strip">
+            <div class="sm-item"><span>装机规模</span><strong class="mono" id="mMetaCap">800 MWh / 400 MW</strong></div>
+            <div class="sm-item"><span>所属电网大区</span><strong id="mMetaRegion">西北电网 / 青海</strong></div>
+            <div class="sm-item"><span>值班负责人</span><strong id="mMetaLead">马志强（西北区值班长）</strong></div>
+            <div class="sm-item"><span>调度专线与电池类型</span><strong id="mMetaType">内线 8042 / 磷酸铁锂</strong></div>
+          </div>
+
+          <div class="telemetry-grid">
+            <div class="tel-cell"><div class="tel-k">最高单体温度</div><div class="tel-v danger" id="tMaxTemp">58.4℃</div></div>
+            <div class="tel-cell"><div class="tel-k">温升速率</div><div class="tel-v danger" id="tTempRise">+4.6℃/min</div></div>
+            <div class="tel-cell"><div class="tel-k">单体压差 ΔV</div><div class="tel-v warn" id="tCellDiff">142 mV</div></div>
+            <div class="tel-cell"><div class="tel-k">电池健康 SOH</div><div class="tel-v" id="tSoh">94.2%</div></div>
+            <div class="tel-cell"><div class="tel-k">对地绝缘阻值</div><div class="tel-v" id="tInsul">1.8 MΩ</div></div>
+            <div class="tel-cell"><div class="tel-k">PCS 状态 / H₂</div><div class="tel-v warn" id="tPcs">降功率 35%</div></div>
+          </div>
+
+          <div class="ops-panel">
+            <div class="ops-title">一键熔断与应急处置指令台</div>
+            <div class="ops-grid">
+              <button class="ops-btn" data-action="ack" type="button">
+                <span>确认接警签收</span><span class="mono">CMD-01</span>
+              </button>
+              <button class="ops-btn" data-action="dispatch" type="button">
+                <span>派发运维工单</span><span class="mono">CMD-02</span>
+              </button>
+              <button class="ops-btn fuse-btn" data-action="curtail" type="button">
+                <span>下发降功率指令</span><span class="mono">FUSE-03</span>
+              </button>
+              <button class="ops-btn fuse-btn" data-action="fire" type="button">
+                <span>联动消防预警</span><span class="mono">FUSE-04</span>
+              </button>
+            </div>
+
+            <div class="cmd-log" id="modalCmdLog" aria-live="polite"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-bar" id="toastBar" role="status" aria-live="polite"></div>
+
+  <script src="../assets/china-map-data.js"></script>
+  <script src="../assets/fleet-data.js"></script>
+  <script>
+    (function () {
+      const DATA = window.BESS_FLEET_DATA;
+      const PROVINCES = window.CHINA_MAP_PROVINCES || [];
+      const projectChina = window.projectChina;
+
+      // Deep-clone mutable runtime state
+      const state = {
+        regionId: 'all',
+        dimId: null,
+        province: null,
+        queueStatus: 'all', // all | pending | resolved
+        selectedStationId: null,
+        visualMode: 'thermal',
+        resolvedCount: 0,
+        stations: DATA.stations.map(s => ({
+          ...s,
+          actionsDone: { ack: false, dispatch: false, curtail: false, fire: false },
+          logs: [`[系统监测] ${s.statusText} — ${s.metricSummary}`]
+        })),
+        alerts: DATA.alerts.map(a => ({ ...a }))
+      };
+
+      const REGION_MAP = {};
+      DATA.gridRegions.forEach(r => { REGION_MAP[r.id] = r; });
+
+      // Helpers
+      function fmtClock(sec) {
+        const s = Math.max(0, Math.floor(sec));
+        const mm = String(Math.floor(s / 60)).padStart(2, '0');
+        const ss = String(s % 60).padStart(2, '0');
+        return `${mm}:${ss}`;
+      }
+
+      function nowTimeStr() {
+        const d = new Date();
+        return [d.getHours(), d.getMinutes(), d.getSeconds()]
+          .map(n => String(n).padStart(2, '0')).join(':');
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById('toastBar');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => el.classList.remove('show'), 2800);
+      }
+
+      function getFilteredStations() {
+        return state.stations.filter(s => {
+          if (state.regionId !== 'all' && s.region !== state.regionId) return false;
+          if (state.province && s.province !== state.province) return false;
+          if (state.dimId && s.dim !== state.dimId && s.level !== 'normal') return false;
+          return true;
+        });
+      }
+
+      function getFilteredAlerts(ignoreStatusTab) {
+        return state.alerts.filter(a => {
+          if (state.regionId !== 'all' && a.region !== state.regionId) return false;
+          if (state.province && a.province !== state.province) return false;
+          if (state.dimId && a.dim !== state.dimId) return false;
+          if (!ignoreStatusTab) {
+            if (state.queueStatus === 'pending' && a.status === 'resolved') return false;
+            if (state.queueStatus === 'resolved' && a.status !== 'resolved') return false;
+          }
+          return true;
+        }).sort((a, b) => {
+          const rank = x => (x.status === 'resolved' ? 3 : x.level === 'critical' ? 0 : 1);
+          if (rank(a) !== rank(b)) return rank(a) - rank(b);
+          return a.slaSeconds - b.slaSeconds;
+        });
+      }
+
+      function getRegionProvinceSet(regionId) {
+        if (regionId === 'all') return null;
+        const reg = REGION_MAP[regionId];
+        return reg && reg.provinces ? new Set(reg.provinces) : null;
+      }
+
+      // 1. Render Top Region Tabs
+      function renderRegionTabs() {
+        const container = document.getElementById('regionTabs');
+        container.innerHTML = DATA.gridRegions.map(r => {
+          const active = r.id === state.regionId ? 'active' : '';
+          return `<button class="region-tab ${active}" data-region="${r.id}" type="button">
+            <span>${r.name}</span>
+            <span class="tab-count">${r.stations}</span>
+          </button>`;
+        }).join('');
+      }
+
+      // 2. Render Left KPI Matrix & Urgent SLA
+      function renderKPIs() {
+        const reg = REGION_MAP[state.regionId];
+        const scopedAlerts = getFilteredAlerts(true);
+        const pendingAlerts = scopedAlerts.filter(a => a.status !== 'resolved');
+        const scopedStations = state.stations.filter(s => {
+          if (state.regionId !== 'all' && s.region !== state.regionId) return false;
+          if (state.province && s.province !== state.province) return false;
+          return true;
+        });
+
+        const critStations = scopedStations.filter(s => s.level === 'critical').length;
+        const warnStations = scopedStations.filter(s => s.level === 'warning').length;
+        const totalInReg = state.province ? scopedStations.length : reg.stations;
+        const displayWarn = (state.regionId === 'all' && !state.province)
+          ? Math.max(warnStations, DATA.summary.warningStations - Math.floor(state.resolvedCount / 2))
+          : warnStations;
+        const normStations = Math.max(0, totalInReg - critStations - displayWarn);
+
+        // Safety index dynamically improves as alerts resolve
+        const resolvedBoost = state.resolvedCount * 0.6;
+        const safetyScore = Math.min(99.8, (reg.risk + resolvedBoost)).toFixed(1);
+
+        const critBox = document.getElementById('kpiCritBox');
+        const critVal = document.getElementById('kpiCritVal');
+        const critTag = document.getElementById('kpiCritTag');
+
+        critVal.textContent = String(critStations).padStart(2, '0');
+        if (critStations === 0) {
+          critBox.classList.remove('is-critical');
+          critVal.classList.remove('red');
+          critVal.classList.add('green');
+          critTag.textContent = '已清零';
+          critTag.className = 'kpi-badge-ok';
+        } else {
+          critBox.classList.add('is-critical');
+          critVal.classList.add('red');
+          critVal.classList.remove('green');
+          critTag.textContent = '一级预警';
+          critTag.className = 'kpi-badge-red';
+        }
+
+        document.getElementById('kpiWarnVal').textContent = displayWarn;
+        document.getElementById('kpiNormVal').textContent = normStations;
+        document.getElementById('kpiSafetyVal').textContent = safetyScore;
+        document.getElementById('kpiScopeLabel').textContent = state.province
+          ? `范围：${state.province}` : `范围：${reg.name}`;
+        document.getElementById('kpiActiveAlerts').textContent = `待处置 ${pendingAlerts.length}`;
+        document.getElementById('metaFleet').textContent = `${reg.stations}座 / ${reg.gwh.toFixed(2)}GWh`;
+
+        // Urgent SLA
+        const urgentBox = document.getElementById('slaUrgentBox');
+        const urgentClock = document.getElementById('slaUrgentClock');
+        const urgentTarget = document.getElementById('slaUrgentTarget');
+        const urgentBtn = document.getElementById('slaUrgentBtn');
+        const urgentTitle = document.getElementById('slaUrgentTitle');
+
+        const mostUrgent = pendingAlerts.sort((a, b) => a.slaSeconds - b.slaSeconds)[0];
+        if (mostUrgent) {
+          urgentBox.classList.remove('all-clear');
+          urgentTitle.textContent = '最紧迫 SLA 熔断倒计时';
+          const shortTarget = mostUrgent.stationName.replace(/(共享|风储一体化|沿海电网侧|抽蓄配套|光储|调峰独立|腾格里沙漠|网格侧调频)?(储能站|电站|基地)$/, '');
+          urgentTarget.textContent = `${shortTarget} ${mostUrgent.device.split('·')[0].trim()}`;
+          urgentClock.textContent = fmtClock(mostUrgent.slaSeconds);
+          urgentBtn.style.display = 'inline-block';
+          urgentBtn.dataset.stationId = mostUrgent.stationId;
+        } else {
+          urgentBox.classList.add('all-clear');
+          urgentTitle.textContent = '当前范围 SLA 全部闭环';
+          urgentTarget.textContent = '无待响应超时风险';
+          urgentClock.textContent = '00:00';
+          urgentBtn.style.display = 'none';
+        }
+      }
+
+      // 3. Render 4D Risk Matrix
+      function renderDimensions() {
+        const scopedAlerts = state.alerts.filter(a => {
+          if (state.regionId !== 'all' && a.region !== state.regionId) return false;
+          if (state.province && a.province !== state.province) return false;
+          return a.status !== 'resolved';
+        });
+
+        const maxCount = Math.max(1, ...DATA.dimensions.map(d => {
+          const c = scopedAlerts.filter(a => a.dim === d.id).length;
+          return state.regionId === 'all' && !state.province ? Math.max(c, d.count) : c;
+        }));
+
+        const html = DATA.dimensions.map(d => {
+          const livePending = scopedAlerts.filter(a => a.dim === d.id);
+          const liveCrit = livePending.filter(a => a.level === 'critical').length;
+          const displayCount = (state.regionId === 'all' && !state.province)
+            ? Math.max(livePending.length, d.count - state.alerts.filter(a => a.dim === d.id && a.status === 'resolved').length)
+            : livePending.length;
+          const pct = Math.min(100, Math.round((displayCount / maxCount) * 100));
+          const isActive = state.dimId === d.id ? 'active' : '';
+          return `<button class="dim-row ${isActive}" data-dim="${d.id}" type="button">
+            <div class="dim-row-top">
+              <span class="dim-name">${d.name}</span>
+              <span class="dim-nums">
+                ${liveCrit > 0 ? `<span class="dim-crit-pill">高危 ${liveCrit}</span>` : ''}
+                <span class="dim-total">${displayCount}</span>
+              </span>
+            </div>
+            <div class="dim-bar-track">
+              <div class="dim-bar-fill ${liveCrit > 0 ? 'has-crit' : ''}" style="width:${pct}%"></div>
+            </div>
+          </button>`;
+        }).join('');
+
+        document.getElementById('dimList').innerHTML = html;
+        document.getElementById('resetDimBtn').style.display = state.dimId ? 'inline-block' : 'none';
+      }
+
+      // 4. Render Pinned Highest-Risk IR Thermal Frame
+      function renderIRModule() {
+        const candidates = getFilteredStations().slice().sort((a, b) => b.riskScore - a.riskScore);
+        const top = candidates[0] || state.stations[0];
+        document.getElementById('irMaxTemp').textContent = `${top.maxTemp}℃`;
+        document.getElementById('irStationName').textContent = top.name;
+        document.getElementById('irTempRise').textContent = top.tempRise;
+        document.getElementById('irGasH2').textContent = top.gasH2;
+        document.getElementById('irCellDiff').textContent = `${top.cellDiffMv} mV`;
+        document.getElementById('irViewport').dataset.stationId = top.id;
+        document.getElementById('irExpandBtn').dataset.stationId = top.id;
+      }
+
+      // 5. Render China Tactical Map
+      function renderMap() {
+        const provGroup = document.getElementById('mapProvinces');
+        const stGroup = document.getElementById('mapStations');
+        const regionProvs = getRegionProvinceSet(state.regionId);
+        const visibleStations = getFilteredStations();
+
+        // Map province highest risk level
+        const provRisk = {};
+        state.stations.forEach(s => {
+          const cur = provRisk[s.province];
+          if (s.level === 'critical') provRisk[s.province] = 'critical';
+          else if (s.level === 'warning' && cur !== 'critical') provRisk[s.province] = 'warning';
+        });
+
+        provGroup.innerHTML = PROVINCES.map(p => {
+          const cls = ['province-path'];
+          if (state.province === p.short) {
+            cls.push('selected-prov');
+          } else if (regionProvs) {
+            if (regionProvs.has(p.short)) {
+              cls.push('in-region');
+              if (provRisk[p.short] === 'critical') cls.push('has-critical');
+              else if (provRisk[p.short] === 'warning') cls.push('has-warning');
+            } else {
+              cls.push('out-region');
+            }
+          } else {
+            if (provRisk[p.short] === 'critical') cls.push('has-critical');
+            else if (provRisk[p.short] === 'warning') cls.push('has-warning');
+          }
+          return `<path class="${cls.join(' ')}" d="${p.d}" data-prov="${p.short}" data-prov-full="${p.name}"></path>`;
+        }).join('');
+
+        // Render Station Tactical Markers
+        stGroup.innerHTML = visibleStations.map(s => {
+          const [x, y] = projectChina(s.lon, s.lat);
+          const color = s.level === 'critical' ? '#FF3D2E'
+            : s.level === 'warning' ? '#F5C400' : '#22C55E';
+          const size = s.level === 'critical' ? 12 : s.level === 'warning' ? 9 : 7;
+          const half = size / 2;
+
+          // Tactical callout for critical stations (scaled >= 13px at 1440px viewport)
+          let callout = '';
+          if (s.level === 'critical') {
+            const labelText = `${s.province} ${s.dim === 'thermal' ? s.maxTemp + '℃' : 'ΔV' + s.cellDiffMv}`;
+            const boxW = Math.round(labelText.length * 14.5 + 22);
+            const boxH = 28;
+            const lx = x > 650 ? x - boxW - 16 : x + 16;
+            const ly = y - 14;
+            callout = `
+              <line x1="${x}" y1="${y}" x2="${x > 650 ? lx + boxW : lx}" y2="${ly + 14}" stroke="${color}" stroke-width="1.5"/>
+              <rect x="${lx}" y="${ly}" width="${boxW}" height="${boxH}" fill="#111214" stroke="${color}" stroke-width="1.5"/>
+              <text x="${lx + 10}" y="${ly + 20}" fill="#F5F6F7" font-size="17" font-weight="700" font-family="Consolas, Microsoft YaHei, sans-serif">${labelText}</text>
+            `;
+          }
+
+          return `<g class="station-marker" data-station="${s.id}" tabindex="0" role="button" aria-label="${s.name} ${s.statusText}">
+            ${s.level === 'critical' ? `<rect class="pulse-box" x="${x - 8}" y="${y - 8}" width="16" height="16"></rect>` : ''}
+            <rect x="${x - half}" y="${y - half}" width="${size}" height="${size}" fill="${color}" stroke="#111214" stroke-width="1.5"></rect>
+            ${callout}
+          </g>`;
+        }).join('');
+
+        // Update Map Header Scope & Filter Chip
+        const reg = REGION_MAP[state.regionId];
+        document.getElementById('mapScopeTitle').textContent = state.province
+          ? `${state.province}储能风险态势`
+          : `${reg.name}储能风险态势`;
+        document.getElementById('hudVisibleStations').textContent = `显示场站: ${visibleStations.length}/${state.stations.length}`;
+
+        const chip = document.getElementById('activeFilterChip');
+        const filters = [];
+        if (state.province) filters.push(`省域: ${state.province}`);
+        if (state.dimId) {
+          const d = DATA.dimensions.find(x => x.id === state.dimId);
+          if (d) filters.push(`维度: ${d.short}`);
+        }
+        if (filters.length > 0) {
+          chip.style.display = 'inline-flex';
+          chip.textContent = `${filters.join(' / ')} ×`;
+        } else {
+          chip.style.display = 'none';
+        }
+      }
+
+      // 6. Render Bottom High-Risk Station Quick Strip
+      function renderStationStrip() {
+        const list = getFilteredStations()
+          .slice()
+          .sort((a, b) => b.riskScore - a.riskScore)
+          .slice(0, 4);
+
+        const strip = document.getElementById('stationStrip');
+        if (list.length === 0) {
+          strip.innerHTML = `<div class="strip-card" style="grid-column:1/-1;align-items:center;justify-content:center;color:var(--text-secondary);">当前筛选条件下暂无异常场站</div>`;
+          return;
+        }
+
+        strip.innerHTML = list.map(s => {
+          const conciseMetric = s.dim === 'thermal'
+            ? `${s.maxTemp}℃ / ${s.tempRise}`
+            : s.dim === 'cell'
+              ? `ΔV ${s.cellDiffMv}mV / 绝缘 ${s.insulation}`
+              : `${s.pcsStatus} / ${s.maxTemp}℃`;
+          return `
+          <button class="strip-card level-${s.level}" data-open-station="${s.id}" type="button">
+            <div class="strip-top">
+              <span class="strip-prov">${s.province}</span>
+              <span class="strip-score">${s.riskScore}</span>
+            </div>
+            <div class="strip-name">${s.name}</div>
+            <div class="strip-metric">${conciseMetric}</div>
+          </button>
+        `;
+        }).join('');
+      }
+
+      // 7. Render Right Alert Queue
+      function renderAlertQueue() {
+        const allScopedPending = getFilteredAlerts(true).filter(a => a.status !== 'resolved');
+        const list = getFilteredAlerts(false);
+
+        document.getElementById('queuePendingCount').textContent = allScopedPending.length;
+        document.getElementById('qfResolvedCount').textContent = `${state.resolvedCount} 条`;
+        const slaPct = Math.min(99.9, 96.8 + state.resolvedCount * 0.4).toFixed(1);
+        document.getElementById('qfSlaRate').textContent = `${slaPct}%`;
+
+        const container = document.getElementById('alertList');
+        if (list.length === 0) {
+          container.innerHTML = `<div class="empty-state">
+            <span>当前筛选条件下无匹配工单</span>
+            <button class="btn-hard" id="resetAllFiltersBtn" type="button">重置全部筛选</button>
+          </div>`;
+          return;
+        }
+
+        container.innerHTML = list.map(a => {
+          const isRes = a.status === 'resolved';
+          const isCrit = a.level === 'critical' && !isRes;
+          const lvlCls = isRes ? 'resolved' : a.level;
+          const lvlTxt = isRes ? '已闭环' : (a.level === 'critical' ? '一级熔断' : '二级预警');
+          const slaCls = isRes ? 'done' : (a.slaSeconds <= 360 ? 'urgent' : '');
+
+          return `<article class="alert-item ${isCrit ? 'is-critical' : ''} ${isRes ? 'is-resolved' : ''}">
+            <div class="alert-meta-row">
+              <div class="alert-tags">
+                <span class="lvl-tag ${lvlCls}">${lvlTxt}</span>
+                <span class="dim-tag">${a.dimLabel}</span>
+              </div>
+              <span class="alert-sla ${slaCls}" data-alert-sla="${a.id}">${isRes ? '已处置' : 'SLA ' + fmtClock(a.slaSeconds)}</span>
+            </div>
+            <div class="alert-station">${a.stationName}</div>
+            <div class="alert-device">${a.device.replace(/·/g, '/')}</div>
+            <div class="alert-reading">${a.reading.replace(/·/g, '/')}</div>
+            <div class="alert-actions">
+              <button class="btn-hard" data-open-station="${a.stationId}" type="button">排查研判</button>
+              <button class="btn-hard ${isCrit ? 'btn-danger' : 'btn-primary'}" data-quick-resolve="${a.id}" type="button" ${isRes ? 'disabled' : ''}>
+                ${isRes ? '已闭环' : (isCrit ? '一键熔断闭环' : '确认接警闭环')}
+              </button>
+            </div>
+          </article>`;
+        }).join('');
+      }
+
+      // 8. Drill-Down Modal Logic
+      function openModal(stationId) {
+        const st = state.stations.find(s => s.id === stationId);
+        if (!st) return;
+        state.selectedStationId = stationId;
+        state.visualMode = st.imageMode === 'thermal' ? 'thermal' : 'aerial';
+        renderModalContent();
+        document.getElementById('drillModal').classList.add('open');
+      }
+
+      function closeModal() {
+        document.getElementById('drillModal').classList.remove('open');
+        state.selectedStationId = null;
+      }
+
+      function renderModalContent() {
+        const st = state.stations.find(s => s.id === state.selectedStationId);
+        if (!st) return;
+        const reg = REGION_MAP[st.region];
+
+        const modalBox = document.getElementById('tacticalModalBox');
+        modalBox.classList.toggle('is-critical', st.level === 'critical');
+
+        document.getElementById('modalStationId').textContent = st.id;
+        document.getElementById('modalStationTitle').textContent = st.name;
+
+        const badge = document.getElementById('modalLevelBadge');
+        badge.className = `lvl-tag ${st.level === 'normal' ? 'resolved' : st.level}`;
+        badge.textContent = st.statusText;
+
+        // Visual tabs
+        document.querySelectorAll('.v-tab').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.vmode === state.visualMode);
+        });
+        const img = document.getElementById('modalVisualImg');
+        const reticle = document.getElementById('modalReticle');
+        if (state.visualMode === 'thermal') {
+          img.src = '../assets/thermal-ir-bess.jpg';
+          img.alt = `${st.name}红外热成像实况`;
+          reticle.style.display = 'block';
+          document.getElementById('modalImgLabel').innerHTML = '<span class="live-sq"></span>热像实时通道 IR-01';
+          document.getElementById('modalImgTemp').textContent = `${st.maxTemp}℃`;
+        } else {
+          img.src = '../assets/bess-station-aerial.jpg';
+          img.alt = `${st.name}航拍实景`;
+          reticle.style.display = 'none';
+          document.getElementById('modalImgLabel').innerHTML = '<span class="live-sq"></span>无人机巡检画面 CAM-04';
+          document.getElementById('modalImgTemp').textContent = `${st.powerMW} MW`;
+        }
+
+        // Metadata & Telemetry
+        document.getElementById('mMetaCap').textContent = `${st.capacityMWh} MWh / ${st.powerMW} MW`;
+        document.getElementById('mMetaRegion').textContent = `${reg ? reg.name : ''} / ${st.province}`;
+        document.getElementById('mMetaLead').textContent = st.leadEngineer;
+        document.getElementById('mMetaType').textContent = `${st.phone} / ${st.batteryType.replace(/·/g, '/')}`;
+
+        const tTemp = document.getElementById('tMaxTemp');
+        tTemp.textContent = `${st.maxTemp}℃`;
+        tTemp.className = `tel-v ${st.maxTemp >= 50 ? 'danger' : st.maxTemp >= 40 ? 'warn' : ''}`;
+
+        const tRise = document.getElementById('tTempRise');
+        tRise.textContent = st.tempRise;
+        tRise.className = `tel-v ${st.level === 'critical' ? 'danger' : ''}`;
+
+        const tDiff = document.getElementById('tCellDiff');
+        tDiff.textContent = `${st.cellDiffMv} mV`;
+        tDiff.className = `tel-v ${st.cellDiffMv >= 150 ? 'danger' : st.cellDiffMv >= 90 ? 'warn' : ''}`;
+
+        document.getElementById('tSoh').textContent = `${st.soh}%`;
+        document.getElementById('tInsul').textContent = st.insulation;
+        document.getElementById('tPcs').textContent = `${st.pcsStatus} / ${st.gasH2}`;
+
+        // Wave Chart SVG
+        const wave = st.telemetryWave || [30, 32, 34, 36, 38, 40, 42, 44];
+        const minV = Math.min(...wave) - 4;
+        const maxV = Math.max(...wave) + 4;
+        const span = Math.max(1, maxV - minV);
+        const padL = 42, padR = 24, padT = 18, padB = 26;
+        const W = 520, H = 150;
+        const plotW = W - padL - padR;
+        const plotH = H - padT - padB;
+
+        const pts = wave.map((v, i) => {
+          const px = padL + (i / (wave.length - 1)) * plotW;
+          const py = padT + plotH - ((v - minV) / span) * plotH;
+          return { x: +px.toFixed(1), y: +py.toFixed(1), v };
+        });
+
+        const linePath = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x},${p.y}`).join(' ');
+        const strokeColor = st.level === 'critical' ? '#FF3D2E' : st.level === 'warning' ? '#F5C400' : '#22C55E';
+        const latestVal = wave[wave.length - 1];
+        document.getElementById('modalWaveLatest').textContent = `当前 ${latestVal}${st.dim === 'cell' && latestVal > 100 ? 'mV' : '℃'}`;
+
+        const svgEl = document.getElementById('modalWaveSvg');
+        svgEl.innerHTML = `
+          <rect x="${padL}" y="${padT}" width="${plotW}" height="${plotH}" fill="#14161A" stroke="#2D323B" stroke-width="1"/>
+          <line x1="${padL}" y1="${padT + plotH * 0.33}" x2="${padL + plotW}" y2="${padT + plotH * 0.33}" stroke="#262A32" stroke-width="1"/>
+          <line x1="${padL}" y1="${padT + plotH * 0.66}" x2="${padL + plotW}" y2="${padT + plotH * 0.66}" stroke="#262A32" stroke-width="1"/>
+          <text x="4" y="${padT + 10}" fill="#9EA4B0" font-size="12" font-family="Consolas, monospace">${Math.round(maxV)}</text>
+          <text x="4" y="${padT + plotH}" fill="#9EA4B0" font-size="12" font-family="Consolas, monospace">${Math.round(minV)}</text>
+          <path d="${linePath}" fill="none" stroke="${strokeColor}" stroke-width="2.5"/>
+          ${pts.map((p, idx) => `
+            <rect x="${p.x - 3}" y="${p.y - 3}" width="6" height="6" fill="${strokeColor}" stroke="#111214" stroke-width="1"/>
+            ${idx === 0 || idx === pts.length - 1 || idx === Math.floor(pts.length / 2)
+              ? `<text x="${p.x}" y="${H - 6}" text-anchor="middle" fill="#9EA4B0" font-size="12" font-family="Consolas, monospace">-${(pts.length - 1 - idx) * 4}m</text>`
+              : ''}
+          `).join('')}
+        `;
+
+        // Ops Buttons state
+        document.querySelectorAll('.ops-btn').forEach(btn => {
+          const act = btn.dataset.action;
+          const done = st.actionsDone[act];
+          btn.classList.toggle('done-state', done);
+          btn.disabled = done;
+        });
+
+        // Logs
+        document.getElementById('modalCmdLog').innerHTML = st.logs
+          .slice()
+          .reverse()
+          .map(line => `<div class="cmd-log-line">${line}</div>`)
+          .join('');
+      }
+
+      // Resolve station / alert helper
+      function resolveAlertById(alertId) {
+        const alert = state.alerts.find(a => a.id === alertId);
+        if (!alert || alert.status === 'resolved') return;
+        alert.status = 'resolved';
+        state.resolvedCount += 1;
+
+        const st = state.stations.find(s => s.id === alert.stationId);
+        if (st) {
+          const stillHasPending = state.alerts.some(a => a.stationId === st.id && a.status !== 'resolved');
+          if (!stillHasPending) {
+            st.level = 'normal';
+            st.riskScore = Math.max(18, Math.round(st.riskScore * 0.35));
+            st.statusText = '应急已闭环受控';
+            st.pcsStatus = '限功率受控';
+          }
+          st.logs.push(`[${nowTimeStr()}] <strong>已执行一键闭环处置</strong> — 工单 ${alert.id} 归档`);
+        }
+
+        showToast(`工单 ${alert.id} 已处置闭环，高危计数与 SLA 已更新`);
+        renderAll();
+        if (state.selectedStationId === alert.stationId) renderModalContent();
+      }
+
+      function executeStationAction(actionType) {
+        const st = state.stations.find(s => s.id === state.selectedStationId);
+        if (!st || st.actionsDone[actionType]) return;
+
+        const labels = {
+          ack: '确认接警签收（集控中心值班长已锁定）',
+          dispatch: '派发运维工单（已下发至区域运检班组）',
+          curtail: '下发降功率指令（PCS 出力紧急限制至 0% 切出）',
+          fire: '联动消防预警（电池舱全氟己酮预启动就绪）'
+        };
+
+        st.actionsDone[actionType] = true;
+        st.logs.push(`[${nowTimeStr()}] <strong>${labels[actionType]}</strong>`);
+
+        if (actionType === 'curtail' || actionType === 'fire') {
+          st.pcsStatus = actionType === 'curtail' ? '已切出停机' : '消防联动锁定';
+          st.tempRise = '+0.2℃/min';
+          // Resolve associated alerts for this station
+          state.alerts.forEach(a => {
+            if (a.stationId === st.id && a.status !== 'resolved') {
+              a.status = 'resolved';
+              state.resolvedCount += 1;
+            }
+          });
+          st.level = 'normal';
+          st.riskScore = 24;
+          st.statusText = '已熔断受控';
+          showToast(`${st.name} 熔断处置生效，风险已降级受控`);
+        } else {
+          showToast(`${st.name}：${labels[actionType].split('（')[0]}`);
+        }
+
+        renderAll();
+        renderModalContent();
+      }
+
+      function renderAll() {
+        renderRegionTabs();
+        renderKPIs();
+        renderDimensions();
+        renderIRModule();
+        renderMap();
+        renderStationStrip();
+        renderAlertQueue();
+      }
+
+      // ================= EVENT DELEGATION =================
+      document.getElementById('regionTabs').addEventListener('click', e => {
+        const btn = e.target.closest('.region-tab');
+        if (!btn) return;
+        state.regionId = btn.dataset.region;
+        state.province = null;
+        renderAll();
+      });
+
+      document.getElementById('dimList').addEventListener('click', e => {
+        const btn = e.target.closest('.dim-row');
+        if (!btn) return;
+        const dim = btn.dataset.dim;
+        state.dimId = state.dimId === dim ? null : dim;
+        renderAll();
+      });
+
+      document.getElementById('resetDimBtn').addEventListener('click', () => {
+        state.dimId = null;
+        renderAll();
+      });
+
+      document.getElementById('activeFilterChip').addEventListener('click', () => {
+        state.province = null;
+        state.dimId = null;
+        renderAll();
+      });
+
+      document.getElementById('slaUrgentBtn').addEventListener('click', e => {
+        const sid = e.currentTarget.dataset.stationId;
+        if (sid) openModal(sid);
+      });
+
+      document.getElementById('irViewport').addEventListener('click', e => {
+        const sid = e.currentTarget.dataset.stationId;
+        if (sid) openModal(sid);
+      });
+
+      document.getElementById('irViewport').addEventListener('keydown', e => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          const sid = e.currentTarget.dataset.stationId;
+          if (sid) openModal(sid);
+        }
+      });
+
+      document.getElementById('irExpandBtn').addEventListener('click', e => {
+        const sid = e.currentTarget.dataset.stationId;
+        if (sid) openModal(sid);
+      });
+
+      // Map clicks & tooltips
+      const mapStage = document.getElementById('mapStage');
+      const tooltip = document.getElementById('mapTooltip');
+
+      mapStage.addEventListener('click', e => {
+        const marker = e.target.closest('.station-marker');
+        if (marker) {
+          openModal(marker.dataset.station);
+          return;
+        }
+        const prov = e.target.closest('.province-path');
+        if (prov) {
+          const pName = prov.dataset.prov;
+          state.province = state.province === pName ? null : pName;
+          renderAll();
+        }
+      });
+
+      mapStage.addEventListener('mousemove', e => {
+        const rect = mapStage.getBoundingClientRect();
+        const marker = e.target.closest('.station-marker');
+        const prov = e.target.closest('.province-path');
+
+        if (marker) {
+          const st = state.stations.find(s => s.id === marker.dataset.station);
+          if (st) {
+            tooltip.innerHTML = `
+              <div class="tt-title">${st.name}</div>
+              <div class="tt-sub">${st.province} / ${st.capacityMWh}MWh / ${st.statusText}</div>
+              <div class="tt-metric">${st.maxTemp}℃ / ${st.tempRise} / ΔV ${st.cellDiffMv}mV</div>
+            `;
+            tooltip.classList.add('visible');
+          }
+        } else if (prov) {
+          const pShort = prov.dataset.prov;
+          const pStations = state.stations.filter(s => s.province === pShort);
+          const crit = pStations.filter(s => s.level === 'critical').length;
+          tooltip.innerHTML = `
+            <div class="tt-title">${prov.dataset.provFull}</div>
+            <div class="tt-sub">监测重点场站：${pStations.length} 座（高危 ${crit} 座）</div>
+            <div class="tt-metric">点击过滤该省域告警与场站</div>
+          `;
+          tooltip.classList.add('visible');
+        } else {
+          tooltip.classList.remove('visible');
+          return;
+        }
+
+        const tx = Math.min(rect.width - 260, Math.max(12, e.clientX - rect.left + 14));
+        const ty = Math.min(rect.height - 100, Math.max(12, e.clientY - rect.top + 14));
+        tooltip.style.left = `${tx}px`;
+        tooltip.style.top = `${ty}px`;
+      });
+
+      mapStage.addEventListener('mouseleave', () => {
+        tooltip.classList.remove('visible');
+      });
+
+      // Bottom strip click
+      document.getElementById('stationStrip').addEventListener('click', e => {
+        const card = e.target.closest('[data-open-station]');
+        if (card) openModal(card.dataset.openStation);
+      });
+
+      // Right queue clicks
+      document.getElementById('queueStatusTabs').addEventListener('click', e => {
+        const btn = e.target.closest('.q-tab');
+        if (!btn) return;
+        state.queueStatus = btn.dataset.qstatus;
+        document.querySelectorAll('.q-tab').forEach(t => t.classList.toggle('active', t === btn));
+        renderAlertQueue();
+      });
+
+      document.getElementById('alertList').addEventListener('click', e => {
+        const openBtn = e.target.closest('[data-open-station]');
+        if (openBtn) {
+          openModal(openBtn.dataset.openStation);
+          return;
+        }
+        const resBtn = e.target.closest('[data-quick-resolve]');
+        if (resBtn) {
+          resolveAlertById(resBtn.dataset.quickResolve);
+          return;
+        }
+        if (e.target.id === 'resetAllFiltersBtn') {
+          state.regionId = 'all';
+          state.dimId = null;
+          state.province = null;
+          state.queueStatus = 'all';
+          document.querySelectorAll('.q-tab').forEach(t => t.classList.toggle('active', t.dataset.qstatus === 'all'));
+          renderAll();
+        }
+      });
+
+      // Modal events
+      document.getElementById('modalCloseBtn').addEventListener('click', closeModal);
+      document.getElementById('drillModal').addEventListener('click', e => {
+        if (e.target.id === 'drillModal') closeModal();
+      });
+      document.addEventListener('keydown', e => {
+        if (e.key === 'Escape' && state.selectedStationId) closeModal();
+      });
+
+      document.querySelectorAll('.v-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.visualMode = btn.dataset.vmode;
+          renderModalContent();
+        });
+      });
+
+      document.querySelectorAll('.ops-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          executeStationAction(btn.dataset.action);
+        });
+      });
+
+      // Live 1s Ticker (clock + SLA countdowns)
+      function tick() {
+        document.getElementById('liveClock').textContent = nowTimeStr();
+        let changed = false;
+        state.alerts.forEach(a => {
+          if (a.status !== 'resolved' && a.slaSeconds > 0) {
+            a.slaSeconds -= 1;
+            changed = true;
+            const el = document.querySelector(`[data-alert-sla="${a.id}"]`);
+            if (el) el.textContent = 'SLA ' + fmtClock(a.slaSeconds);
+          }
+        });
+        if (changed) {
+          const pending = getFilteredAlerts(true).filter(a => a.status !== 'resolved')
+            .sort((a, b) => a.slaSeconds - b.slaSeconds);
+          if (pending[0]) {
+            document.getElementById('slaUrgentClock').textContent = fmtClock(pending[0].slaSeconds);
+          }
+        }
+      }
+
+      renderAll();
+      document.getElementById('liveClock').textContent = nowTimeStr();
+      setInterval(tick, 1000);
+    })();
+  </script>
+</body>
+</html>
